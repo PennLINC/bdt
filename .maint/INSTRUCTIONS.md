@@ -15,8 +15,8 @@ These are settings outside the repository. CI does nothing useful until they are
   advanced settings.
 - **Docker Hub**: the `pennlinc/bdt` and `pennlinc/bdt-base` repositories must exist, and the
   token must be allowed to push to them.
-- **Codecov**: set the `CODECOV_TOKEN` secret in GitHub (used by `.github/workflows/test.yml`)
-  and in CircleCI (used by the `codecov` orb).
+- **Codecov**: nothing to set. The PennLINC organization does not require an upload token,
+  so neither `.github/workflows/test.yml` nor the CircleCI `codecov` orb uses one.
 - **Read the Docs**: the project builds from `.readthedocs.yaml`.
 - **GitHub branch protection**: require the `check-lockfile` check from the "Pixi lock" workflow.
 
