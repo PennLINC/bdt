@@ -176,3 +176,20 @@ def test_parcel_exactly_at_min_coverage_is_kept(tmp_path):
 
     timeseries = pd.read_table(res.outputs.timeseries)
     assert timeseries['ROI'].tolist() == pytest.approx([1, 1])
+
+
+def test_uncovered_parcel_is_nan_with_zero_min_coverage(tmp_path):
+    """A parcel outside the mask is missing even when ``min_coverage`` is 0."""
+    shape = (4, 2, 2)
+    atlas = np.zeros(shape, 'int16')
+    atlas[0:2] = 1
+    atlas[2:4] = 2
+    mask = np.zeros(shape, 'uint8')
+    mask[0:2] = 1
+    interface = _write_case(tmp_path, atlas, mask, {'index': [1, 2], 'name': ['A', 'B']})
+    interface.inputs.min_coverage = 0
+    res = interface.run()
+
+    timeseries = pd.read_table(res.outputs.timeseries)
+    assert timeseries['A'].tolist() == pytest.approx([1, 1])
+    assert timeseries['B'].isna().all()

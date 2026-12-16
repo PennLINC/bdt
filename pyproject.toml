@@ -19,7 +19,7 @@ license = {file = "LICENSE"}
 requires-python = ">=3.12"
 dependencies = [
     "acres >= 0.5.0",
-    "antspyx >= 0.5",  # ANTsPy, for the computed T1w<->ACPC rigid registration (no ANTs CLI)
+    "antspyx >= 0.5.3",  # ANTsPy, for the computed T1w<->ACPC rigid registration (no ANTs CLI)
     "matplotlib >= 3.10.0",
     "networkx >= 3.3",
     "nibabel >= 5.3.0",
@@ -28,7 +28,7 @@ dependencies = [
     "nireports >= 25.3.0",
     "nitransforms >= 25.0.1",
     "niworkflows >= 1.14.4",
-    "numpy >= 2.0",
+    "numpy >= 2.1",
     "packaging >= 24",
     "pandas >= 2.2.3",
     "psutil >= 5.9.6",

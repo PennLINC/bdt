@@ -68,7 +68,7 @@ What the image contains
 - ``giftirs``, used to apply transforms to surface vertices.
 - ``trxrs``, a streamline tool that no implemented action calls yet.
 - The TemplateFlow_ files *BDT* needs for the implemented actions:
-  the fsLR 32k spheres and midthickness surfaces,
+  the fsLR 32k spheres and medial-wall labels,
   and the transforms between ``MNI152NLin2009cAsym`` and ``MNI152NLin6Asym``.
   Any other TemplateFlow file is downloaded on demand,
   which requires network access and a writable TemplateFlow cache.

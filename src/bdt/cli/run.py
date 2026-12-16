@@ -40,6 +40,8 @@ LOG_LEVELS = ('WARNING', 'INFO', 'DEBUG')
 def _check_paths(opts) -> str | None:
     """Return a message if the output or working directory would damage an input dataset."""
     inputs = {'bids_dir': opts.bids_dir, **{f'dataset "{k}"': v for k, v in opts.datasets.items()}}
+    # The directory that --clean-workdir clears.
+    scratch_dir = (opts.work_dir / 'bdt_wf').resolve()
     for label, path in inputs.items():
         path = Path(path).resolve()
         if opts.output_dir.resolve() == path:
@@ -52,6 +54,13 @@ def _check_paths(opts) -> str | None:
             return (
                 f'The working directory (<{opts.work_dir}>) is inside {label} (<{path}>). '
                 'Choose a working directory outside the input datasets.'
+            )
+
+        if path.is_relative_to(scratch_dir):
+            return (
+                f'An input ({label}, <{path}>) is inside the scratch directory '
+                f'that BDT manages (<{scratch_dir}>). '
+                'Choose a working directory that does not contain the input datasets.'
             )
 
     return None

@@ -175,7 +175,8 @@ class NiftiParcellate(SimpleInterface):
         n_voxels_in_masked_parcels = sum_masker_masked.fit_transform(atlas_img_bin)
         n_voxels_in_parcels = sum_masker_unmasked.fit_transform(atlas_img_bin)
         parcel_coverage = (n_voxels_in_masked_parcels / n_voxels_in_parcels).reshape(-1)
-        coverage_thresholded = parcel_coverage < min_coverage
+        # A parcel with no coverage is always missing, even with a threshold of 0.
+        coverage_thresholded = (parcel_coverage <= 0) | (parcel_coverage < min_coverage)
         del sum_masker_masked, sum_masker_unmasked, n_voxels_in_masked_parcels, n_voxels_in_parcels
         gc.collect()
 

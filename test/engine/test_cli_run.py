@@ -364,3 +364,31 @@ def test_help_renders():
     from bdt.cli.parser import _build_parser
 
     assert '--spec' in _build_parser().format_help()
+
+
+def test_cli_rejects_input_inside_the_scratch_dir(tmp_path, capsys):
+    """An input under ``<work_dir>/bdt_wf`` is refused: --clean-workdir would delete it."""
+    from bdt.cli.run import main
+
+    bids, _, spec = _cli_inputs(tmp_path)
+    work = tmp_path / 'work'
+    ds = work / 'bdt_wf' / 'anat'
+    ds.mkdir(parents=True)
+
+    rc = main(
+        [
+            str(bids),
+            str(tmp_path / 'out'),
+            'participant',
+            '--datasets',
+            f'anat={ds}',
+            '--spec',
+            str(spec),
+            '--work-dir',
+            str(work),
+            '--clean-workdir',
+        ]
+    )
+    assert rc == 2
+    assert 'inside the scratch directory' in capsys.readouterr().err
+    assert ds.is_dir()
