@@ -139,7 +139,11 @@ def test_cli_multiproc_when_nprocs_gt_1(tmp_path, monkeypatch):
     )
     assert rc == 0
     assert captured['plugin'] == 'MultiProc'
-    assert captured['plugin_args'] == {'n_procs': 4}
+    assert captured['plugin_args'] == {
+        'n_procs': 4,
+        'maxtasksperchild': 1,
+        'raise_insufficient': False,
+    }
 
 
 def test_cli_rejects_unsupported_analysis_level(tmp_path):
@@ -179,3 +183,184 @@ def test_cli_errors_without_datasets(tmp_path):
 
     rc = main([str(bids), str(tmp_path / 'out'), 'participant', '--spec', str(spec)])
     assert rc == 2
+
+
+def _cli_inputs(tmp_path):
+    """Create the folders and the empty spec a CLI call needs."""
+    bids = tmp_path / 'bids'
+    ds = tmp_path / 'anat'
+    for d in (bids, ds):
+        d.mkdir()
+
+    spec = tmp_path / 'spec.yaml'
+    spec.write_text('nodes: []\n')
+    return bids, ds, spec
+
+
+def test_cli_passes_memory_limit_to_multiproc(tmp_path, monkeypatch):
+    """--mem reaches the MultiProc plugin, in gigabytes."""
+    import bdt.engine.pipeline as pipeline
+    from bdt.cli.run import main
+
+    bids, ds, spec = _cli_inputs(tmp_path)
+    captured = {}
+
+    def fake_run_spec(*args, plugin_args=None, **kwargs):
+        captured.update(plugin_args=plugin_args)
+        return []
+
+    monkeypatch.setattr(pipeline, 'run_spec', fake_run_spec)
+
+    rc = main(
+        [
+            str(bids),
+            str(tmp_path / 'out'),
+            'participant',
+            '--datasets',
+            f'anat={ds}',
+            '--spec',
+            str(spec),
+            '--nprocs',
+            '2',
+            '--mem',
+            '8G',
+            '--work-dir',
+            str(tmp_path / 'work'),
+        ]
+    )
+    assert rc == 0
+    assert captured['plugin_args']['memory_gb'] == 8
+
+
+def test_cli_rejects_output_dir_equal_to_an_input(tmp_path, capsys):
+    """Writing derivatives into an input dataset is refused before anything runs."""
+    from bdt.cli.run import main
+
+    bids, ds, spec = _cli_inputs(tmp_path)
+
+    rc = main(
+        [
+            str(bids),
+            str(ds),
+            'participant',
+            '--datasets',
+            f'anat={ds}',
+            '--spec',
+            str(spec),
+            '--work-dir',
+            str(tmp_path / 'work'),
+        ]
+    )
+    assert rc == 2
+    assert 'output directory is the same as dataset "anat"' in capsys.readouterr().err
+
+
+def test_cli_rejects_work_dir_inside_an_input(tmp_path, capsys):
+    """A working directory inside an input dataset is refused."""
+    from bdt.cli.run import main
+
+    bids, ds, spec = _cli_inputs(tmp_path)
+
+    rc = main(
+        [
+            str(bids),
+            str(tmp_path / 'out'),
+            'participant',
+            '--datasets',
+            f'anat={ds}',
+            '--spec',
+            str(spec),
+            '--work-dir',
+            str(bids / 'work'),
+        ]
+    )
+    assert rc == 2
+    assert 'inside bids_dir' in capsys.readouterr().err
+
+
+def test_cli_rejects_duplicate_and_missing_datasets(tmp_path):
+    """A repeated dataset name or a missing dataset folder is an argparse error."""
+    from bdt.cli.run import main
+
+    bids, ds, spec = _cli_inputs(tmp_path)
+    base = [str(bids), str(tmp_path / 'out'), 'participant', '--spec', str(spec), '--datasets']
+
+    with pytest.raises(SystemExit) as exc:
+        main([*base, f'anat={ds}', f'anat={bids}'])
+
+    assert exc.value.code == 2
+
+    with pytest.raises(SystemExit) as exc:
+        main([*base, f'anat={tmp_path / "missing"}'])
+
+    assert exc.value.code == 2
+
+
+def test_cli_reports_validation_errors_cleanly(tmp_path, capsys):
+    """An invalid spec exits 1 with a message, not a traceback."""
+    from bdt.cli.run import main
+
+    bids, ds, _ = _cli_inputs(tmp_path)
+    spec = tmp_path / 'bad.yaml'
+    spec.write_text('nodes:\n- {name: load, action: select_data, dataset: not_given}\n')
+
+    rc = main(
+        [
+            str(bids),
+            str(tmp_path / 'out'),
+            'participant',
+            '--datasets',
+            f'anat={ds}',
+            '--spec',
+            str(spec),
+            '--work-dir',
+            str(tmp_path / 'work'),
+        ]
+    )
+    assert rc == 1
+    assert 'SpecValidationError' in capsys.readouterr().err
+
+
+def test_cli_clean_workdir_and_crash_settings(tmp_path, monkeypatch):
+    """--clean-workdir empties BDT's working directory; --stop-on-first-crash reaches Nipype."""
+    import bdt.engine.pipeline as pipeline
+    from bdt.cli.run import main
+
+    bids, ds, spec = _cli_inputs(tmp_path)
+    stale = tmp_path / 'work' / 'bdt_wf' / 'stale.txt'
+    stale.parent.mkdir(parents=True)
+    stale.write_text('old')
+
+    monkeypatch.setattr(pipeline, 'run_spec', lambda *args, **kwargs: [])
+
+    rc = main(
+        [
+            str(bids),
+            str(tmp_path / 'out'),
+            'participant',
+            '--datasets',
+            f'anat={ds}',
+            '--spec',
+            str(spec),
+            '--work-dir',
+            str(tmp_path / 'work'),
+            '--clean-workdir',
+            '--stop-on-first-crash',
+            '-vv',
+        ]
+    )
+    assert rc == 0
+    assert not stale.exists()
+
+    from nipype import config as ncfg
+
+    assert ncfg.get('execution', 'stop_on_first_crash') == 'True'
+    assert ncfg.get('execution', 'crashdump_dir') == str(tmp_path / 'out' / 'logs')
+    assert ncfg.get('logging', 'workflow_level') == 'DEBUG'
+
+
+def test_help_renders():
+    """Every help string survives argparse's %-formatting."""
+    from bdt.cli.parser import _build_parser
+
+    assert '--spec' in _build_parser().format_help()

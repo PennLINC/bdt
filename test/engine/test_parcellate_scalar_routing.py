@@ -2,6 +2,7 @@
 # vi: set ft=python sts=4 ts=4 sw=4 et:
 """Build-time routing tests for parcellate_scalar (CIFTI vs volumetric)."""
 
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -227,7 +228,7 @@ def test_cross_space_warp_inserted_for_processing_node_atlas(tmp_path):
         (tmp_path / rel).touch()
         return str(tmp_path / rel)
 
-    spec = load_spec('scripts/tract_parcellate.yml')
+    spec = load_spec(Path(__file__).parents[2] / 'scripts' / 'tract_parcellate.yml')
     cbf_roi = spec.by_name()['cbf_roi']
 
     provider = DictDataProvider(
