@@ -1,8 +1,3 @@
-.. bdt documentation master file, created by
-   sphinx-quickstart on Mon May  9 09:04:25 2016.
-   You can adapt this file completely to your liking, but it should at least
-   contain the root `toctree` directive.
-
 .. include:: links.rst
 .. include:: ../README.rst
 
@@ -11,14 +6,16 @@ Contents
 ********
 
 .. toctree::
-   :maxdepth: 3
+   :maxdepth: 2
 
    installation
+   quickstart
    usage
    spec
-   workflows
-   outputs
    spaces
+   outputs
    faq
+   developers
    api
-   changes
+   license
+   What's New <https://github.com/PennLINC/bdt/releases>

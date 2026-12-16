@@ -1,19 +1,13 @@
-#######################################
-About the *NiPreps* framework licensing
-#######################################
+.. _license:
 
-Please check https://www.nipreps.org/community/licensing/ for detailed
-information on the criteria we use to license *BDT* and other
-projects of the framework.
+#######
+License
+#######
 
-
-*******************
-License information
-*******************
-Copyright (c) the *NiPreps* Developers.
+Copyright the *BDT* developers.
 
 *BDT* is licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
+you may not use this software except in compliance with the License.
 You may obtain a copy of the License at
 http://www.apache.org/licenses/LICENSE-2.0
 
@@ -23,7 +17,8 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 
-Copyright (c), the *BDT* developers and the CRN.
-All rights reserved.
+Parts of *BDT* are derived from `NiPreps <https://www.nipreps.org>`__ projects and from
+`XCP-D <https://github.com/PennLINC/xcp_d>`__, which carry their own copyright notices
+in the source files.
 
 All trademarks referenced herein are property of their respective holders.
