@@ -55,7 +55,8 @@ def _as_query(value):
         return value
     from bids.layout import Query
 
-    return getattr(Query, 'REQUIRED' if name in {'ANY', 'ALL'} else name)
+    # pybids has no ``Query.ALL``; BDT accepts it as another spelling of ``Query.ANY``.
+    return Query.ANY if name == 'ALL' else getattr(Query, name)
 
 
 class BIDSDataProvider:
