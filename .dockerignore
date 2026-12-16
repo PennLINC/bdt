@@ -1,14 +1,12 @@
-# python cache
-__pycache__/**/*
-__pycache__
-*.pyc
+# Local pixi environments must never enter the build context:
+# `COPY . /app` would overwrite the container-built envs with host files
+# whose shebangs/prefixes point at the host checkout path.
+.pixi/
 
-# python distribution
-build/**/*
-build
-dist/**/*
-dist
-bdt.egg-info/**/*
-bdt.egg-info
-.eggs/**/*
-.eggs
+# Local development artifacts
+**/__pycache__/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.tox/
+docs/_build/

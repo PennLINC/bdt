@@ -4,54 +4,68 @@ build-backend = "hatchling.build"
 
 [project]
 name = "bdt"
-description = 'A post-processing BIDS App that ingresses BIDS-Atlas and BIDS Derivative datasets and parcellated selected derivatives with the atlases.'
-readme = "README.rst"
-requires-python = ">=3.12"
-license = {file = "LICENSE"}
-keywords = []
-authors = [{name = "The NiPreps Developers", email = "nipreps@gmail.com"}]
+description = "BDT (BIDS Derivatives Transformer): a BIDS App that parcellates and transforms BIDS derivatives"
+readme = "long_description.rst"
+authors = [{name = "The PennLINC developers"}]
 classifiers = [
-  "Development Status :: 2 - Pre-Alpha",
-  "Programming Language :: Python",
-  "Programming Language :: Python :: 3.12",
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Topic :: Scientific/Engineering :: Image Processing",
+    "License :: OSI Approved :: Apache Software License",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
 ]
+license = {file = "LICENSE"}
+requires-python = ">=3.12"
 dependencies = [
-  "acres",
-  "antspyx >= 0.5",  # ANTsPy — the computed T1w<->ACPC rigid registration (no ANTs CLI)
-  "fmriprep @ git+https://github.com/nipreps/fmriprep.git@master",
-  "networkx >= 3.0",
-  "nipype >= 1.8.5",
-  "nireports @ git+https://github.com/nipreps/nireports.git@main",
-  "nitransforms >= 24.0.2",
-  "niworkflows @ git+https://github.com/nipreps/niworkflows.git@master",
-  "nilearn >= 0.10",
-  "pybids >= 0.15.6",
-  "pyyaml",
-  "sdcflows @ git+https://github.com/nipreps/sdcflows.git@main",
-  "smriprep @ git+https://github.com/nipreps/smriprep.git@master",
-  "typer",
+    "acres >= 0.5.0",
+    "antspyx >= 0.5",  # ANTsPy, for the computed T1w<->ACPC rigid registration (no ANTs CLI)
+    "matplotlib >= 3.10.0",
+    "networkx >= 3.3",
+    "nibabel >= 5.3.0",
+    "nilearn >= 0.12.0",
+    "nipype >= 1.11.0",
+    "nireports >= 25.3.0",
+    "nitransforms >= 25.0.1",
+    "niworkflows >= 1.14.4",
+    "numpy >= 2.0",
+    "packaging >= 24",
+    "pandas >= 2.2.3",
+    "psutil >= 5.9.6",
+    "pybids >= 0.21.0",
+    "pyyaml",
+    "requests >= 2.27",
+    "scipy >= 1.15.2",
+    "templateflow >= 25.0",
+    "toml >= 0.10",
 ]
 dynamic = ["version"]
 
+[project.urls]
+Homepage = "https://github.com/PennLINC/bdt"
+Documentation = "https://bids-derivative-transformer.readthedocs.io"
+Issues = "https://github.com/PennLINC/bdt/issues"
+"Docker Images" = "https://hub.docker.com/r/pennlinc/bdt/tags/"
+NiPreps = "https://www.nipreps.org/"
+
 [project.optional-dependencies]
 doc = [
-    "doctest-ignore-unicode",
-    "pydot >=1.2.3",
-    "pydotplus",
-    "recommonmark",
     "sphinx >= 4.2.0",
-    "sphinx-argparse",
-    "sphinx-markdown-tables",
+    "sphinx-argparse != 0.5.0",
     "sphinx_rtd_theme",
     "sphinxcontrib-apidoc",
     "sphinxcontrib-bibtex",
-    "svgutils",
+]
+dev = [
+    "pre-commit",
+    "ruff >= 0.15,< 0.18",
 ]
 tests = [
-  "coverage",
-  "pytest",
-  "pytest-cov",
-  "pytest-env",
+    "coverage",
+    "pytest",
+    "pytest-cov",
+    "pytest-env",
+    "pytest-xdist",
 ]
 maint = [
     "fuzzywuzzy",
@@ -59,18 +73,22 @@ maint = [
 ]
 
 # Aliases
-all = ["bdt[doc,maint,tests]"]
-
-[project.urls]
-Documentation = "https://github.com/nipreps/BDT#readme"
-Issues = "https://github.com/nipreps/BDT/issues"
-Source = "https://github.com/nipreps/BDT"
+all = ["bdt[dev,doc,maint,tests]"]
 
 [project.scripts]
 bdt = "bdt.cli.run:main"
 
-[tool.hatch.metadata]
-allow-direct-references = true
+#
+# Hatch configurations
+#
+
+[tool.hatch.build.targets.sdist]
+exclude = [".git_archival.txt"]  # No longer needed in sdist
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/bdt"]
+
+##  The following two sections configure setuptools_scm in the hatch way
 
 [tool.hatch.version]
 source = "vcs"
@@ -79,28 +97,46 @@ raw-options = { version_scheme = "nipreps-calver" }
 [tool.hatch.build.hooks.vcs]
 version-file = "src/bdt/_version.py"
 
-[tool.hatch.build.targets.sdist]
-exclude = [".git_archival.txt"]  # No longer needed in sdist
+#
+# Pixi configuration
+#
 
-[tool.hatch.build.targets.wheel]
-packages = ["src/bdt"]
-exclude = [
-  "test/data",  # Large test data directory
-]
+[tool.pixi.workspace]
+channels = ["conda-forge"]
+platforms = ["linux-64"]
 
-[tool.coverage.run]
-branch = true
-parallel = true
-omit = [
-  "src/bdt/__about__.py",
-]
+[tool.pixi.environments]
+default = { features = ["editable"], solve-group = "default" }
+test = { features = ["editable", "tests"], solve-group = "default" }
+bdt = { features = ["production", "container"], solve-group = "production" }
 
-[tool.coverage.report]
-exclude_lines = [
-  "no cov",
-  "if __name__ == .__main__.:",
-  "if TYPE_CHECKING:",
-]
+[tool.pixi.feature.editable.pypi-dependencies]
+bdt = { path = ".", editable = true }
+
+[tool.pixi.feature.production.pypi-dependencies]
+bdt = { path = ".", editable = false }
+
+[tool.pixi.tasks]
+
+[tool.pixi.pypi-options.dependency-overrides]
+numpy = ">=2.2"
+
+[tool.pixi.dependencies]
+python = "3.12.*"
+numpy = "2.2.*"
+scipy = "1.15.*"
+matplotlib = "3.10.*"
+pandas = "2.2.*"
+graphviz = "12.2.*"
+connectome-workbench-cli = { version = "2.0.*", build = "*qt6*" }
+
+[tool.pixi.feature.container.dependencies]
+git = "*"
+git-annex = { version = "*", build = "alldep*" }
+
+#
+# Developer tool configurations
+#
 
 # Disable black
 [tool.black]
@@ -134,13 +170,9 @@ extend-select = [
   "Q",
 ]
 ignore = [
+  "S105",
   "S311",  # We are not using random for cryptographic purposes
-  "ISC001",
-  "S603",
-  "PT023",
-  "S113",
-  "S202",
-  "S602",
+  "S603",  # subprocess used only for trusted commands (wb_command, giftirs, trxrs, git)
 ]
 
 [tool.ruff.lint.flake8-quotes]
@@ -159,48 +191,38 @@ addopts = '-m "not integration"'
 markers = [
     "integration: mark test as an integration test",
 ]
-env = [
-    "RUNNING_PYTEST = 1",
-]
 testpaths = ["test"]
 
-#
-# Pixi configuration (align with ASLPrep pattern)
-#
+[tool.pytest_env]
+RUNNING_PYTEST = "1"
 
-[tool.pixi.workspace]
-channels = ["https://fsl.fmrib.ox.ac.uk/fsldownloads/fslconda/public", "conda-forge"]
-platforms = ["linux-64"]
+[tool.coverage.run]
+branch = false
+source = ["bdt"]
+omit = [
+    "*/__init__.py",
+    "*/_version.py",
+]
 
-[tool.pixi.activation.env]
-FSLDIR = "$CONDA_PREFIX"
-FSLOUTPUTTYPE = "NIFTI_GZ"
+[tool.coverage.paths]
+# Tests run against an editable install in the checkout and a mounted checkout in CI;
+# report both under the repository path.
+source = [
+    "src/bdt",
+    "*/src/bdt",
+    "*/site-packages/bdt",
+]
 
-[tool.pixi.environments]
-default = { features = ["editable"], solve-group = "default" }
-test = { features = ["editable", "tests"], solve-group = "default" }
-bdt = { features = ["production", "container"], solve-group = "production" }
-
-[tool.pixi.feature.editable.pypi-dependencies]
-bdt = { path = ".", editable = true }
-[tool.pixi.feature.production.pypi-dependencies]
-bdt = { path = ".", editable = false }
-
-[tool.pixi.tasks]
-
-[tool.pixi.pypi-options.dependency-overrides]
-numpy = ">=2.2"
-
-[tool.pixi.dependencies]
-python = "3.12.*"
-nodejs = "20.*"
-
-[tool.pixi.feature.container.dependencies]
-git = "*"
-git-annex = { version = "*", build = "alldep*" }
+[tool.coverage.report]
+# Regexes for lines to exclude from consideration
+exclude_lines = [
+    'raise NotImplementedError',
+    'warnings\.warn',
+    'if TYPE_CHECKING:',
+]
 
 [tool.codespell]
-skip = '.git,*.pdf,*.svg,*.html,dataset_description.json,*.bib,pixi.lock'
+skip = '.git,*.pdf,*.svg,*.html,dataset_description.json,*.bib,pixi.lock,_build,.pixi'
 # te - TE
 # Weill - name
 # reson - Reson. abbreviation in citation
