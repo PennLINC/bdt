@@ -1,59 +1,29 @@
-## BDT base image: runtime tools for the node-graph engine (MRtrix-free).
-##
-## Ships:  Connectome Workbench (wb_command) + the Rust binaries giftirs + trxrs.
-## Drops:  AFNI (BOLD/fMRIPrep cruft — the node graph does not use it).
-## Not here: ANTs — the engine uses ANTsPy (antspyx), a pip dep in the app image.
-##
-## NOTE — this image could not be build-tested locally; two things need a real
-## `docker build` to confirm (search "VERIFY" below): the Workbench 2.x download
-## URL and its Qt6 runtime libs.
-##
-## MIT License — see LICENSE for details.
+# BDT Docker base image
+#
+# Runtime environment with non-Python/non-conda dependencies:
+# the Rust binaries giftirs (surface point-warp) and trxrs (streamlines).
+#
+# Connectome Workbench and the Python stack (including ANTsPy) come from the
+# pixi environment in the main Dockerfile.
+#
+# Changing this file does not rebuild the image on its own:
+# bump the date tag of BASE_IMAGE in Dockerfile as well.
 
-# Ubuntu 22.04 LTS - Jammy (glibc 2.35; the Rust builder MUST match this so the
-# statically-linked binaries load — never build them on bookworm/glibc 2.36).
+# Ubuntu 22.04 LTS - Jammy (glibc 2.35). The Rust builder must use the same
+# base as the final stage, so that the binaries load against its glibc.
 ARG BASE_IMAGE=ubuntu:jammy-20250730
 
 #
-# Download / build stages
+# Build stages
 #
 
-FROM ${BASE_IMAGE} AS downloader
-ENV DEBIAN_FRONTEND="noninteractive" \
-    LANG="en_US.UTF-8" \
-    LC_ALL="en_US.UTF-8"
-
-# Bump this date to refresh curl/certificates and bust the download cache.
-RUN echo "2026.07.17"
-RUN apt-get update && \
-    apt-get install -y --no-install-recommends \
-                    binutils \
-                    bzip2 \
-                    ca-certificates \
-                    curl \
-                    unzip && \
-    apt-get clean && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
-
-# Connectome Workbench — bumped 1.5.0 -> 2.0.x to match the version every recipe
-# in this project was validated against (2.0.1).  2.x is Qt6-based (1.5.0 was Qt5).
-FROM downloader AS workbench
-ARG WB_VERSION=2.0.1
-# VERIFY: confirm this exact URL/filename on humanconnectome.org (2.x may ship a
-# different archive name / a qt6 suffix).  wb_command (CLI) is all we need here.
-RUN mkdir /opt/workbench && \
-    curl -sSLO https://www.humanconnectome.org/storage/app/media/workbench/workbench-linux64-v${WB_VERSION}.zip && \
-    unzip workbench-linux64-v${WB_VERSION}.zip -d /opt && \
-    rm workbench-linux64-v${WB_VERSION}.zip && \
-    rm -rf /opt/workbench/libs_linux64_software_opengl /opt/workbench/plugins_linux64
-
-# NOTE: ANTs is NOT installed here — the engine uses ANTsPy (antspyx), a pip
-# dependency in the app image, for the one registration it computes (T1w<->ACPC).
-
-# Rust binaries — giftirs (surface point-warp) + trxrs (streamlines).  The crates
-# live in separate GitHub repos (NOT in the build context), so install by git tag.
-# Every crate builds hdf5 statically (hdf5-metno), so no system libhdf5 is needed.
+# The crates live in separate GitHub repositories, so install them by git tag.
+# Each tag builds from the crate's committed Cargo.lock (--locked), and each
+# crate builds HDF5 statically (hdf5-metno), so no system libhdf5 is needed.
 FROM ${BASE_IMAGE} AS rustbuild
 ENV DEBIAN_FRONTEND="noninteractive"
+# Bump the date to refresh curl/certificates/etc
+RUN echo "2026.12.16"
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
                     build-essential \
@@ -67,10 +37,8 @@ RUN apt-get update && \
 RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | \
         sh -s -- -y --profile minimal --default-toolchain stable
 ENV PATH="/root/.cargo/bin:${PATH}"
-# itk-transforms-rs is an (unpinned) git dependency of both crates; the pinned
-# tags below build reproducibly from each crate's committed Cargo.lock.
-RUN cargo install --git https://github.com/pennlinc/gifti-rs.git --tag v0.1.0 --bin giftirs --root /opt/rust
-RUN cargo install --git https://github.com/tee-ar-ex/trx-rs.git --tag v0.1.0 --bin trxrs --root /opt/rust
+RUN cargo install --locked --git https://github.com/PennLINC/gifti-rs.git --tag v0.1.0 --bin giftirs --root /opt/rust
+RUN cargo install --locked --git https://github.com/tee-ar-ex/trx-rs.git --tag v0.1.0 --bin trxrs --root /opt/rust
 
 #
 # Main stage
@@ -78,13 +46,11 @@ RUN cargo install --git https://github.com/tee-ar-ex/trx-rs.git --tag v0.1.0 --b
 FROM ${BASE_IMAGE} AS base
 
 ENV DEBIAN_FRONTEND="noninteractive" \
-    LANG="en_US.UTF-8" \
-    LC_ALL="en_US.UTF-8"
+    LANG="C.UTF-8" \
+    LC_ALL="C.UTF-8" \
+    PYTHONNOUSERSITE=1
 
-# Baseline system packages.  Workbench 2.x is Qt6-based; libglib/libgl cover its
-# headless (wb_command) runtime.  libgomp/openblas are for ANTs.
-# VERIFY: a Qt6 wb_command may pull additional libs (e.g. libegl1, libglx-mesa0);
-# add them here if `wb_command -version` fails to load in a test build.
+# Baseline system packages (libs for the conda-installed Workbench and for ANTsPy)
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
                     bc \
@@ -98,17 +64,18 @@ RUN apt-get update && \
                     netbase && \
     apt-get clean && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
 
-# Install from the build stages
-COPY --link --from=workbench /opt/workbench /opt/workbench
 COPY --link --from=rustbuild /opt/rust/bin /opt/rust/bin
 
-ENV PATH="/opt/workbench/bin_linux64:/opt/rust/bin:$PATH" \
-    LD_LIBRARY_PATH="/opt/workbench/lib_linux64:$LD_LIBRARY_PATH"
+ENV PATH="/opt/rust/bin:$PATH"
+
+# Fail the build if either binary cannot load in the runtime image
+RUN giftirs --help > /dev/null && trxrs --help > /dev/null
 
 RUN ldconfig
 WORKDIR /tmp
 
 LABEL org.label-schema.name="bdt-base" \
-      org.label-schema.description="BDT base image - Workbench + Rust (giftirs/trxrs), MRtrix-free" \
-      org.label-schema.url="https://github.com/nipreps/bdt" \
+      org.label-schema.description="BDT base image - runtime dependencies without the bdt package" \
+      org.label-schema.url="https://bids-derivative-transformer.readthedocs.io/" \
+      org.label-schema.vcs-url="https://github.com/PennLINC/bdt" \
       org.label-schema.schema-version="1.0"

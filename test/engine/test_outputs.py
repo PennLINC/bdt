@@ -137,14 +137,14 @@ def test_dataset_generated_by_docker_container(monkeypatch):
     monkeypatch.setenv('BDT_DOCKER_TAG', '1.2.3')
     monkeypatch.delenv('BDT_SINGULARITY_URL', raising=False)
     rec = dataset_generated_by()
-    assert rec['Container'] == {'Type': 'docker', 'Tag': 'nipreps/bdt:1.2.3'}
+    assert rec['Container'] == {'Type': 'docker', 'Tag': 'pennlinc/bdt:1.2.3'}
 
 
 def test_dataset_generated_by_singularity_container(monkeypatch):
     monkeypatch.delenv('BDT_DOCKER_TAG', raising=False)
-    monkeypatch.setenv('BDT_SINGULARITY_URL', 'docker://nipreps/bdt:1.2.3')
+    monkeypatch.setenv('BDT_SINGULARITY_URL', 'docker://pennlinc/bdt:1.2.3')
     rec = dataset_generated_by()
-    assert rec['Container'] == {'Type': 'singularity', 'URI': 'docker://nipreps/bdt:1.2.3'}
+    assert rec['Container'] == {'Type': 'singularity', 'URI': 'docker://pennlinc/bdt:1.2.3'}
 
 
 def test_write_dataset_description_aggregates_and_links(tmp_path, monkeypatch):

@@ -1,13 +1,7 @@
 {
-  "title": "BDT: a robust postprocessing pipeline for functional MRI",
-  "description": "<p>BDT is a robust and easy-to-use pipeline for post-processing preprocessed fMRI data organized in BIDS format.</p>",
-  "contributors": [
-    {
-      "affiliation": "Lausanne University Hospital and University of Lausanne, Lausanne, Switzerland",
-      "name": "Esteban, Oscar",
-      "orcid": "0000-0001-8435-6191"
-    }
-  ],
+  "title": "BDT: The BIDS Derivative Transformer",
+  "description": "<p>BDT (the BIDS Derivative Transformer) is a BIDS App that applies post-hoc transformations, such as resampling, parcellation, and extraction of summary statistics, to BIDS derivatives.</p>",
+  "contributors": [],
   "creators": [
     {
       "affiliation": "University of Pennsylvania",
@@ -15,9 +9,14 @@
       "orcid": "0000-0001-9813-3167"
     },
     {
-      "affiliation": "Department of Psychology, Stanford University",
-      "name": "Markiewicz, Christopher J.",
-      "orcid": "0000-0002-6533-164X"
+      "affiliation": "University of Pennsylvania",
+      "name": "Cieslak, Matthew",
+      "orcid": "0000-0002-1931-4734"
+    },
+    {
+      "affiliation": "University of Pennsylvania",
+      "name": "Satterthwaite, Theodore",
+      "orcid": "0000-0001-7072-9399"
     }
   ],
   "keywords": [
@@ -25,20 +24,15 @@
     "workflow",
     "pipeline",
     "postprocessing",
-    "fMRI",
-    "BIDS"
+    "BIDS",
+    "BIDS Derivatives"
   ],
   "license": "Apache-2.0",
   "related_identifiers": [
     {
-      "identifier": "https://bdt.org",
-      "relation": "documents",
+      "identifier": "https://bids-derivative-transformer.readthedocs.io",
+      "relation": "isDocumentedBy",
       "scheme": "url"
-    },
-    {
-      "identifier": "10.1038/s41592-018-0235-4",
-      "relation": "isPartOf",
-      "scheme": "doi"
     }
   ],
   "upload_type": "software"

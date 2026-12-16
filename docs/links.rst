@@ -1,24 +1,21 @@
 .. _Nipype: https://nipype.readthedocs.io/en/latest/
 .. _BIDS: https://bids.neuroimaging.io/
-.. _`BIDS Derivatives`: https://bids-specification.readthedocs.io/en/stable/05-derivatives/01-introduction.html
-.. _Installation: installation.html
-.. _workflows: workflows.html
-.. _FSL: https://fsl.fmrib.ox.ac.uk/fsl/fslwiki/
-.. _ANTs: https://stnava.github.io/ANTs/
-.. _FreeSurfer: https://surfer.nmr.mgh.harvard.edu/
-.. _AFNI: https://afni.nimh.nih.gov/
-.. _GIFTI: https://www.nitrc.org/projects/gifti/
-.. _`Connectome Workbench`: https://www.humanconnectome.org/software/connectome-workbench.html
-.. _`HCP Pipelines`: https://humanconnectome.org/software/hcp-mr-pipelines/
-.. _`Docker Engine`: https://www.docker.com/products/container-runtime
-.. _`Docker installation`: https://docs.docker.com/install/
-.. _`Docker Hub`: https://hub.docker.com/r/nipreps/bdt/tags
-.. _Singularity: https://github.com/singularityware/singularity
-..  _SPM: https://www.fil.ion.ucl.ac.uk/spm/software/spm12/
-.. _TACC: https://www.tacc.utexas.edu/
-.. _`citation boilerplate`: https://www.nipreps.org/intro/transparency/#citation-boilerplates
-.. _`BEP 011`: https://github.com/bids-standard/bids-specification/pull/518
-.. _`BEP 012`: https://github.com/bids-standard/bids-specification/pull/519
-.. _`BEP 016`: https://github.com/bids-standard/bids-specification/pull/2211
-.. _`BEP 017`: https://docs.google.com/document/d/1ugBdUF6dhElXdj3u9vw0iWjE6f_Bibsro3ah7sRV0GA/
-.. _`BEP 046`: https://docs.google.com/document/d/1ubDQ2RhgjnfGqoeukzEkPV9YEHhfYMERrj7-3b0c2HI/edit
+.. _`BIDS Derivatives`: https://bids-specification.readthedocs.io/en/stable/derivatives/introduction.html
+.. _`BIDS Apps`: https://bids-apps.neuroimaging.io/
+.. _PyBIDS: https://bids-standard.github.io/pybids/
+.. _NiPreps: https://www.nipreps.org/
+.. _TemplateFlow: https://www.templateflow.org
+.. _nitransforms: https://nitransforms.readthedocs.io/
+.. _ANTsPy: https://antspy.readthedocs.io/
+.. _Nilearn: https://nilearn.github.io/
+.. _`Connectome Workbench`: https://www.humanconnectome.org/software/connectome-workbench
+.. _MRtrix3: https://www.mrtrix.org/
+.. _`Docker Hub`: https://hub.docker.com/r/pennlinc/bdt/tags
+.. _`GitHub repository`: https://github.com/PennLINC/bdt
+.. _`issue tracker`: https://github.com/PennLINC/bdt/issues
+.. _fMRIPrep: https://fmriprep.org
+.. _sMRIPrep: https://www.nipreps.org/smriprep/
+.. _ASLPrep: https://aslprep.readthedocs.io
+.. _QSIPrep: https://qsiprep.readthedocs.io
+.. _QSIRecon: https://qsirecon.readthedocs.io
+.. _XCP-D: https://xcp-d.readthedocs.io

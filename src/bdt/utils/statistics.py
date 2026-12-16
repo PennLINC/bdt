@@ -44,6 +44,10 @@ import re
 #: what ``numpy.std()``/``numpy.var()``, nilearn and Workbench's ``STDEV``/
 #: ``VARIANCE`` all return.  Workbench's ``SAMPSTDEV`` (ddof=1) has no nilearn
 #: counterpart and is deliberately not offered, so the two backends agree.
+# Coverage is a ratio of counts or weights, so a parcel exactly at the threshold can land a
+# rounding error below it. Parcels within this tolerance of ``min_coverage`` are kept.
+COVERAGE_TOLERANCE = 1e-6
+
 SUPPORTED_STATISTICS = (
     'mean',
     'median',

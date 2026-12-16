@@ -1,73 +1,91 @@
-############################
-BIDS Derivatives Transformer
-############################
+#######################################
+*BDT*: The BIDS Derivatives Transformer
+#######################################
 
-A post-processing BIDS App that ingresses BIDS-Atlas and BIDS Derivative datasets
-and parcellated selected derivatives with the atlases.
+.. image:: https://img.shields.io/badge/Source%20Code-pennlinc%2Fbdt-purple
+   :target: https://github.com/PennLINC/bdt
+   :alt: GitHub Repository
 
+.. image:: https://readthedocs.org/projects/bids-derivative-transformer/badge/?version=latest
+   :target: https://bids-derivative-transformer.readthedocs.io/en/latest/?badge=latest
+   :alt: Documentation
 
-********
-Overview
-********
+.. image:: https://img.shields.io/badge/License-Apache--2.0-blue.svg
+   :target: https://opensource.org/licenses/Apache-2.0
+   :alt: License
 
-BDT is a second-order (i.e., post-processing) BIDS App meant to parcellate derivatives.
-Our motivation for this workflow is that we want to combine derivatives from different pipelines,
-such as parcellating CBF maps from ASLPrep with tract masks from QSIRecon.
+*BDT* is a BIDS App that post-processes BIDS derivatives.
+It takes the outputs of pipelines such as fMRIPrep, ASLPrep, XCP-D, QSIPrep, and QSIRecon,
+together with atlases stored in BIDS-Atlas datasets,
+and runs a pipeline that the user describes in a YAML *spec* file:
+a graph of nodes that select files and nodes that process them.
+
+The current release can:
+
+- parcellate time series and scalar maps (NIfTI or CIFTI) with discrete or probabilistic atlases,
+  warping the atlas into the data's space when the two differ;
+- compute functional connectivity from parcellated time series;
+- map volumetric scalars onto cortical surfaces and resample surface scalars to fsLR;
+- build bundle segmentations from tractograms and sample scalars along bundles.
+
+*BDT* is developed by `PennLINC <https://www.pennlinc.io>`__ and builds on
+`NiPreps <https://www.nipreps.org>`__ libraries (Nipype, NiWorkflows, PyBIDS, nitransforms, TemplateFlow).
+It is alpha software: the spec format and the output names may change between releases.
 
 
 *****
 Usage
 *****
 
-BDT's command-line interface is designed to allow users to
-provide (1) BIDS datasets containing maps to be parcellated and
-(2) BIDS datasets containing atlases to use for parcellation.
+Every input dataset is given a name with ``--datasets``,
+and the spec refers to the datasets by those names::
 
-For example::
-
-    bdt dset output_dir participant \
+    bdt /data/bids /data/derivatives/bdt participant \
         --datasets \
-            smriprep=/path/to/smriprep \
-            qsirecon=/path/to/qsirecon \
-            xcpd=/path/to/xcp_d \
-            aslprep=/path/to/aslprep \
-            atlaspack=/path/to/atlaspack \
-        --atlases \
-            model-msmt:bundle-AssociationArcuateFasciculusL \  # tracts
-            4S156Parcels \  # NIfTI atlas
-            MyersLabonte \  # CIFTI atlas
-        --scalars \
-            src-xcpd:stat-alff \
-            src-xcpd:stat-reho \
-            src-aslprep:stat-cbf:desc-basil \
-        --output-formats cifti tsv
+            fmriprep=/data/derivatives/fmriprep \
+            atlases=/data/atlases/AtlasPack \
+        --spec my_spec.yml \
+        --participant-label 01 \
+        --work-dir /scratch/bdt-work
 
-**********
-Packaging
-**********
+A minimal spec that parcellates preprocessed BOLD data and computes a correlation matrix:
 
-- Docker builds follow ASLPrep’s pixi-based multi-stage pattern:
+.. code-block:: yaml
 
-  - `Dockerfile.base` builds the runtime base (AFNI, Workbench, system libs) and is tagged as ``pennlinc/bdt-base:<YYYYMMDD>``.
-  - `Dockerfile` creates `test` and `bdt` targets from a pixi-managed environment resolved via `pixi.lock`.
-  - Bump the base date tag in `Dockerfile` to trigger a base rebuild in CI when needed.
+    dataset:
+    - name: atlas
+      action: select_atlases
+      dataset: atlases
+      filters: {atlas: 4S456Parcels, template: MNI152NLin2009cAsym, extension: .nii.gz}
 
-- Pixi configuration lives in `pyproject.toml` under `[tool.pixi.*]`:
+    nodes:
+    - name: bold
+      action: select_data
+      dataset: fmriprep
+      filters: {space: MNI152NLin6Asym, desc: preproc, suffix: bold, extension: .nii.gz}
+    - name: parcellate
+      action: parcellate_timeseries
+      inputs: {timeseries: bold, atlas: atlas}
+      write_outputs: true
+    - name: connectivity
+      action: functional_connectivity
+      inputs: {timeseries: parcellate}
+      write_outputs: true
 
-  - Environments: `default` (editable), `test` (editable + tests), and `bdt` (production + container).
-  - Platforms: `linux-64` only; lockfile updates must run on Linux.
 
-- Lockfile management:
+*************
+Documentation
+*************
 
-  - A GitHub Action `.github/workflows/pixi-lock.yml` updates `pixi.lock` automatically on pull requests that modify `pyproject.toml` or `pixi.lock`.
-  - For fork PRs, the workflow does not push changes; update the lockfile on Linux and push from the contributor branch.
+The full documentation, including the spec reference and a description of the outputs,
+is at https://bids-derivative-transformer.readthedocs.io.
 
-- CircleCI (`.circleci/config.yml`):
+Questions and bug reports go to the
+`issue tracker <https://github.com/PennLINC/bdt/issues>`__.
 
-  - `image_prep` builds or reuses the `pennlinc/bdt:test` image, keyed by checksums of `Dockerfile` and `pixi.lock`.
-  - `unit_tests` run inside the test image; `build_and_deploy_docker` builds and optionally pushes `pennlinc/bdt:latest` (and tag) on `main`/tags.
 
-Local Docker testing (Linux only)::
+*******
+License
+*******
 
-    docker build -f Dockerfile.base -t pennlinc/bdt-base:$(date +%Y%m%d) .
-    docker build --target bdt -t pennlinc/bdt:dev .
+*BDT* is licensed under the Apache License, Version 2.0.

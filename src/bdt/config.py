@@ -120,16 +120,15 @@ if not any(
     (
         '+' in __version__,
         __version__.endswith('.dirty'),
-        os.getenv('FMRIPREP_DEV', '0').lower() in ('1', 'on', 'true', 'y', 'yes'),
+        os.getenv('BDT_DEV', '0').lower() in ('1', 'on', 'true', 'y', 'yes'),
     )
 ):
-    from fmriprep._warnings import logging
+    from bdt._warnings import logging
 
     os.environ['PYTHONWARNINGS'] = 'ignore'
-elif os.getenv('FMRIPREP_WARNINGS', '0').lower() in ('1', 'on', 'true', 'y', 'yes'):
+elif os.getenv('BDT_WARNINGS', '0').lower() in ('1', 'on', 'true', 'y', 'yes'):
     # allow disabling warnings on development versions
-    # https://github.com/nipreps/bdt/pull/2080#discussion_r409118765
-    from fmriprep._warnings import logging
+    from bdt._warnings import logging
 else:
     import logging
 
