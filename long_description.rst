@@ -1,34 +1,28 @@
-BDT is a postprocessing BIDS App that ingests preprocessed fMRI data for post-processing.
+BDT: The BIDS Derivatives Transformer
+=====================================
 
-The workflow is based on `Nipype <https://nipype.readthedocs.io>`_ and encompasses a large
-set of tools from well-known neuroimaging packages, including
-`FSL <https://fsl.fmrib.ox.ac.uk/fsl/fslwiki/>`_,
-`ANTs <https://stnava.github.io/ANTs/>`_,
-`FreeSurfer <https://surfer.nmr.mgh.harvard.edu/>`_,
-`AFNI <https://afni.nimh.nih.gov/>`_,
-and `Nilearn <https://nilearn.github.io/>`_.
+BDT is a BIDS App that post-processes BIDS derivatives.
+It takes the outputs of pipelines such as fMRIPrep, ASLPrep, XCP-D, QSIPrep, and QSIRecon,
+together with atlases stored in BIDS-Atlas datasets,
+and runs a pipeline that the user describes in a YAML spec file:
+a graph of nodes that select files and nodes that process them.
 
-[Documentation `bdt.org <https://bdt.readthedocs.io>`_]
-[Support `neurostars.org <https://neurostars.org/tags/bdt>`_]
+The current release can parcellate time series and scalar maps (NIfTI or CIFTI),
+compute functional connectivity from parcellated time series,
+map volumetric scalars onto cortical surfaces,
+resample surface scalars to fsLR,
+build bundle segmentations from tractograms,
+and sample scalars along bundles.
 
-License information
--------------------
-*BDT* adheres to the
-`general licensing guidelines <https://www.nipreps.org/community/licensing/>`__
-of the *NiPreps framework*.
+BDT is developed by PennLINC and builds on NiPreps libraries
+(Nipype, NiWorkflows, PyBIDS, nitransforms, TemplateFlow).
+It is alpha software: the spec format and the output names may change between releases.
+
+- Documentation: https://bids-derivative-transformer.readthedocs.io
+- Source code and issue tracker: https://github.com/PennLINC/bdt
 
 License
-~~~~~~~
-Copyright (c) 2024, the *NiPreps* Developers.
+-------
 
-*BDT* is licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-`http://www.apache.org/licenses/LICENSE-2.0
-<http://www.apache.org/licenses/LICENSE-2.0>`__.
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
+BDT is licensed under the Apache License, Version 2.0.
+You may obtain a copy of the License at http://www.apache.org/licenses/LICENSE-2.0.

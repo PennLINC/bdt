@@ -1,125 +1,82 @@
 .. include:: links.rst
 
-.. _Usage :
+.. _usage:
 
-###########
-Usage Notes
-###########
+#####
+Usage
+#####
 
-The ``bdt`` package ships **two** BIDS Apps that share the same code base,
-infrastructure, and installation:
+*BDT* follows the `BIDS Apps`_ command-line convention::
 
-- **BDT** (``bdt`` CLI) — the *BIDS Derivatives Transformer*.
-  It applies atlases to BIDS derivative datasets and writes out parcellated
-  data and connectivity matrices.
-- **BAT** (``bat`` CLI) — the *BIDS Atlas Transformer*.
-  It manipulates BIDS Atlas datasets via atlas algebra (intersection, union,
-  and outer product).
+    bdt <bids_dir> <output_dir> participant --datasets NAME=PATH [NAME=PATH ...] --spec SPEC [options]
 
-Both tools follow the `BIDS-Apps <https://github.com/BIDS-Apps>`__ convention and
-are configured primarily through a YAML *spec file* (see :doc:`spec`).
-
-.. warning::
-   *BDT*, *BAT*, and the atlas/spec machinery described here are under active
-   development. Some options documented below describe the intended design and
-   may not yet be wired up in the installed version. The auto-generated
-   command-line table further down always reflects the options actually
-   available in your installation.
-
-.. warning::
-   *BDT* includes a tracking system to report usage statistics and errors
-   for debugging and grant reporting purposes.
-   Users can opt out using the ``--notrack`` command-line argument.
+Only the ``participant`` analysis level exists.
 
 
-*******************************
-Execution and the BIDS format
-*******************************
+******
+Inputs
+******
 
-Both tools take as principal inputs a BIDS-valid dataset (``bids_dir``) and an
-output directory (``output_dir``), followed by an analysis level.
-The input dataset and any additional datasets are required to be in valid
-:abbr:`BIDS (Brain Imaging Data Structure)` format.
-We highly recommend that you validate your dataset with the free, online
-`BIDS Validator <https://bids-standard.github.io/bids-validator/>`_.
+``bids_dir``
+    The raw BIDS dataset. It must exist.
+    *BDT* does not select data from it;
+    it is recorded as the ``raw`` entry of ``DatasetLinks`` in the output
+    ``dataset_description.json``.
 
-Further information about BIDS and BIDS-Apps can be found at the
-`NiPreps portal <https://www.nipreps.org/apps/framework/>`__.
+``--datasets``
+    One or more ``NAME=PATH`` pairs.
+    Each names a dataset that the spec can select files from:
+    derivatives from a preprocessing or post-processing pipeline, or a BIDS-Atlas dataset.
+    At least one is required.
+    The names are chosen by the user;
+    a selection node's ``dataset:`` value must be one of them.
+    Each dataset is indexed with PyBIDS_ without BIDS validation.
+    The index is cached inside the working directory.
 
+``--spec``
+    The pipeline to run: a path to a YAML or JSON spec file (see :doc:`spec`).
 
-BDT (BIDS Derivatives Transformer)
-==================================
-
-*BDT* runs at the **participant** analysis level, following the standard
-BIDS-App pattern.
-Derivative datasets (e.g., fMRIPrep, ASLPrep, QSIRecon) and the BIDS Atlas
-dataset are passed together via ``--datasets``, and the atlases to apply plus
-the operations to run are configured in the spec file (``--spec``).
-Example: ::
-
-    bdt <bids_dir> <output_dir> participant \
-      --datasets fmriprep=/path/to/fmriprep \
-                 aslprep=/path/to/aslprep \
-                 qsirecon=/path/to/qsirecon \
-                 atlases=/path/to/bids-atlas-dataset \
-      --spec /path/to/bdt_spec.yaml \
-      --participant-label sub-01
-
-Named datasets are provided as ``name=/path`` pairs. *BDT* indexes them all,
-resolves the transforms needed to bring atlases and data into a shared space,
-and dispatches each matched file to the appropriate parcellation/connectivity
-workflow based on its data type and the requested operations.
+``--participant-label``
+    The participants to process, with or without the ``sub-`` prefix.
+    When omitted, *BDT* processes every subject found in the datasets
+    that the spec's participant-level selection nodes read from.
 
 
-BAT (BIDS Atlas Transformer)
-============================
+*********
+Execution
+*********
 
-*BAT* runs at the **dataset** analysis level, because atlases are not
-per-subject.
-For the single-dataset case, ``bids_dir`` is the input BIDS Atlas dataset and
-no ``--datasets`` is needed.
-Example: ::
+*BDT* loads and validates the spec before it reads any data.
+For each participant it then resolves the selection nodes,
+builds one Nipype_ workflow per combination of selected files (see :ref:`spec-fan-out`),
+and runs it.
 
-    bat <bids_dir> <output_dir> dataset \
-      --spec /path/to/bat_spec.yaml
+``--nprocs``
+    With one process (the default) the workflow runs with Nipype's ``Linear`` plugin;
+    with more than one it runs with ``MultiProc``.
 
-If atlases from multiple input datasets need to be combined, ``--datasets`` can
-be used to name additional atlas datasets.
+``--work-dir``
+    Where intermediate files are kept (default: ``./work``).
+    Rerunning with the same working directory reuses the results of nodes whose inputs have not
+    changed.
+    ``--clean-workdir`` empties it first.
 
+``--stop-on-first-crash``
+    Stop at the first failed node instead of running the nodes that do not depend on it.
 
-****************
-Input datasets
-****************
+Exit status
+===========
 
-*BDT* is a post-processing tool: rather than a single raw dataset, it consumes
-one or more **derivative** datasets plus a **BIDS Atlas** dataset.
-
-- **Derivative datasets** are the outputs of upstream preprocessing pipelines.
-  Each is registered with a name via ``--datasets name=/path`` so the spec file
-  can refer to it (e.g., ``datasets: [fmriprep]``).
-  Supported inputs include volumetric NIfTI, GIFTI surface, and CIFTI dense data
-  (BOLD/ASL time series, CBF, FA/MD and other scalar maps, cortical thickness),
-  tractograms, and diffusion-model images (SH/ODF/fixels).
-- **Transforms** are discovered automatically from the ``*_xfm.*`` files present
-  in the provided derivative datasets and supplemented with TemplateFlow
-  standard-to-standard transforms. This is how *BDT* knows how to move an atlas
-  into the data's space (or the data's coordinates into the atlas space); see
-  :doc:`workflows`.
-- **BIDS Atlas dataset** provides the atlases to apply. Atlases are selected in
-  the spec file using BIDS entities (``atlas``, ``seg``, ``scale``, ``res``,
-  ``desc``, …). The file format (NIfTI / GIFTI / CIFTI) of each matched file is
-  auto-detected from its extension at workflow-build time.
-
-.. note::
-   *BDT* is strict rather than heuristic about input selection. If a spec entry
-   matches zero files, or matches more than one file for a single run, or if no
-   transform path exists between an atlas's space and the data's space, *BDT*
-   raises an explicit error naming the conflict rather than guessing. Add more
-   BIDS entities to the offending spec entry to disambiguate.
+*BDT* exits with status 0 on success.
+A spec that fails validation, or a selection node that matches no files,
+prints a message that names the problem and exits with status 1, before any processing starts.
+A failed Nipype node also exits with status 1, and its crash file is written under
+``<output_dir>/logs``.
+See :doc:`faq` for the common failures.
 
 
 **********************
-Command-Line Arguments
+Command-line arguments
 **********************
 
 .. argparse::
@@ -129,49 +86,8 @@ Command-Line Arguments
    :nodefaultconst:
 
 
-.. _prev_derivs:
+*******
+Support
+*******
 
-*******************************
-Reusing precomputed derivatives
-*******************************
-
-Reusing a previous, partial execution of *BDT*
-==============================================
-
-*BDT* will pick up where it left off a previous execution,
-so long as the work directory
-points to the same location, and this directory has not been changed/manipulated.
-Some workflow nodes will rerun unconditionally, so there will always be some amount of
-reprocessing.
-
-
-***************
-Troubleshooting
-***************
-
-Logs and crashfiles are output into the
-``<output dir>/logs`` directory.
-Information on how to customize and understand these files can be found on the
-`Debugging Nipype Workflows <https://miykael.github.io/nipype_tutorial/notebooks/basic_debug.html>`_
-page.
-
-
-Support and communication
-=========================
-
-The documentation of this project is found here: https://bdt.org/en/latest/.
-
-All bugs, concerns and enhancement requests for this software can be submitted here:
-https://github.com/nipreps/bdt/issues.
-
-If you have a problem or would like to ask a question about how to use *BDT*,
-please submit a question to
-`NeuroStars.org <https://neurostars.org/tag/bdt>`_
-with a ``bdt`` tag.
-NeuroStars.org is a platform similar to StackOverflow but dedicated to neuroinformatics.
-
-Previous questions about *BDT* are available here:
-https://neurostars.org/tag/bdt/
-
-
-.. include:: license.rst
+Bug reports and feature requests go to the `issue tracker`_.

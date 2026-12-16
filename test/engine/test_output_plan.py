@@ -22,6 +22,8 @@
 #
 """Unit tests for the output plan (entity composition + product list). No nipype."""
 
+from pathlib import Path
+
 import pytest
 
 from bdt.engine.selection import Match
@@ -373,7 +375,7 @@ def test_volumetric_parcellate_scalar_plans_a_coverage_tsv():
 
     Volumetric -> .tsv (via ExtraProduct.volumetric_extension); CIFTI -> .pscalar.nii.
     """
-    spec = load_spec('scripts/tract_parcellate.yml')
+    spec = load_spec(Path(__file__).parents[2] / 'scripts' / 'tract_parcellate.yml')
     plan = build_sink_plan(spec, resolved={})
     products = [p for node_products in plan.values() for p in node_products]
     coverage = [p for p in products if p.entities.get('statistic') == 'coverage']

@@ -1,0 +1,38 @@
+cff-version: 1.2.0
+title: >-
+  BDT: The BIDS Derivative Transformer
+message: >-
+  If you use this software, please cite it using the
+  metadata from this file.
+type: software
+authors:
+  - given-names: Taylor
+    family-names: Salo
+    affiliation: University of Pennsylvania
+    orcid: 'https://orcid.org/0000-0001-9813-3167'
+  - given-names: Matthew
+    family-names: Cieslak
+    affiliation: University of Pennsylvania
+    orcid: 'https://orcid.org/0000-0002-1931-4734'
+  - given-names: Theodore
+    family-names: Satterthwaite
+    affiliation: University of Pennsylvania
+    orcid: 'https://orcid.org/0000-0001-7072-9399'
+repository-code: 'https://github.com/PennLINC/bdt'
+url: 'https://bids-derivative-transformer.readthedocs.io'
+abstract: >-
+  BDT (the BIDS Derivative Transformer) is a BIDS App that applies
+  post-hoc transformations to BIDS derivatives, such as the outputs of
+  fMRIPrep, XCP-D, ASLPrep, QSIPrep and QSIRecon. A YAML specification
+  selects files from one or more derivative datasets and describes the
+  operations to run on them, including resampling between spaces,
+  parcellation, and extraction of summary statistics.
+keywords:
+  - BIDS
+  - BIDS-App
+  - BIDS-Derivatives
+  - Neuroimaging
+license: Apache-2.0
+# Set `version` and `date-released` (YYYY-MM-DD) when preparing a release;
+# see .maint/INSTRUCTIONS.md.
+version: 26.0.0

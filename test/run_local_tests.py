@@ -1,120 +1,92 @@
 #!/usr/bin/env python3
-# emacs: -*- mode: python; py-indent-offset: 4; indent-tabs-mode: nil -*-
-# vi: set ft=python sts=4 ts=4 sw=4 et:
-#
-# Copyright 2024 The NiPreps Developers <nipreps@gmail.com>
-#
-# Licensed under the Apache License, Version 2.0 (the "License");
-# you may not use this file except in compliance with the License.
-# You may obtain a copy of the License at
-#
-#     http://www.apache.org/licenses/LICENSE-2.0
-#
-# Unless required by applicable law or agreed to in writing, software
-# distributed under the License is distributed on an "AS IS" BASIS,
-# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-# See the License for the specific language governing permissions and
-# limitations under the License.
-#
-# We support and encourage derived works from this project, please read
-# about our expectations at
-#
-#     https://www.nipreps.org/community/licensing/
-#
-"""Run tests locally by calling Docker."""
+"""Run BDT's tests in the test Docker image, the way CircleCI does.
+
+Build the image first::
+
+    docker build --target test -t pennlinc/bdt:test .
+
+Then, from anywhere in the repository::
+
+    python test/run_local_tests.py
+    python test/run_local_tests.py -k parcellate
+
+The checkout is mounted read-only, and ``PYTHONPATH`` points the tests at its ``src`` folder,
+so the image only needs rebuilding when the dependencies change.
+This script uses only the standard library, so that BDT does not need to be installed to run it.
+"""
 
 import argparse
-import os
 import subprocess
+import sys
+from pathlib import Path
+
+MOUNT = '/tmp/src/bdt'  # noqa: S108 - a path inside the container
 
 
 def _get_parser():
-    """Parse command line inputs for tests.
-
-    Returns
-    -------
-    parser.parse_args() : argparse dict
-    """
-    parser = argparse.ArgumentParser(formatter_class=argparse.ArgumentDefaultsHelpFormatter)
+    """Build the argument parser."""
+    parser = argparse.ArgumentParser(
+        description=__doc__.splitlines()[0],
+        formatter_class=argparse.ArgumentDefaultsHelpFormatter,
+    )
     parser.add_argument(
         '-k',
         dest='test_regex',
         metavar='PATTERN',
-        type=str,
-        help='Test pattern.',
-        required=False,
         default=None,
+        help='Only run tests that match this expression.',
     )
     parser.add_argument(
         '-m',
         dest='test_mark',
         metavar='LABEL',
-        type=str,
-        help='Test mark label.',
-        required=False,
         default=None,
+        help='Only run tests with this mark.',
+    )
+    parser.add_argument(
+        '--image',
+        default='pennlinc/bdt:test',
+        help='Docker image to run the tests in.',
     )
     return parser
 
 
-def run_command(command, env=None):
-    """Run a given shell command with certain environment variables set.
-
-    Keep this out of the real bdt code so that devs don't need
-    to install BDT to run tests.
-    """
-    merged_env = os.environ
-    if env:
-        merged_env.update(env)
-
-    process = subprocess.Popen(
-        command,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        shell=True,
-        env=merged_env,
-    )
-    while True:
-        line = process.stdout.readline()
-        line = str(line, 'utf-8')[:-1]
-        print(line)
-        if line == '' and process.poll() is not None:
-            break
-
-    if process.returncode != 0:
-        raise RuntimeError(
-            f'Non zero return code: {process.returncode}\n{command}\n\n{process.stdout.read()}'
-        )
-
-
-def run_tests(test_regex, test_mark):
-    """Run the tests."""
-    local_patch = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    mounted_code = '/usr/local/miniconda/lib/python3.10/site-packages/bdt'
-    run_str = 'docker run --rm -ti '
-    run_str += f'-v {local_patch}:{mounted_code} '
-    run_str += '--entrypoint pytest '
-    run_str += 'pennlinc/bdt:unstable '
-    run_str += (
-        f'{mounted_code}/bdt '
-        f'--data_dir={mounted_code}/bdt/tests/test_data '
-        f'--output_dir={mounted_code}/bdt/tests/pytests/out '
-        f'--working_dir={mounted_code}/bdt/tests/pytests/work '
-    )
+def build_command(test_regex=None, test_mark=None, image='pennlinc/bdt:test'):
+    """Build the ``docker run`` command, as a list of arguments."""
+    repo = Path(__file__).resolve().parents[1]
+    command = [
+        'docker',
+        'run',
+        '--rm',
+        '-e',
+        f'PYTHONPATH={MOUNT}/src',
+        '-v',
+        f'{repo}:{MOUNT}:ro',
+        '-w',
+        MOUNT,
+        '--entrypoint',
+        'pytest',
+        image,
+        '-p',
+        'no:cacheprovider',
+    ]
     if test_regex:
-        run_str += f'-k {test_regex} '
-    elif test_mark:
-        run_str += f'-rP -o log_cli=true -m {test_mark} '
+        command += ['-k', test_regex]
 
-    run_command(run_str)
+    if test_mark:
+        command += ['-rP', '-o', 'log_cli=true', '-m', test_mark]
+
+    command.append('test')
+    return command
 
 
 def _main(argv=None):
-    """Run the tests."""
+    """Run the tests and return pytest's exit code."""
     options = _get_parser().parse_args(argv)
-    kwargs = vars(options)
-    run_tests(**kwargs)
+    command = build_command(**vars(options))
+    print(' '.join(command))
+    return subprocess.run(command, check=False).returncode  # noqa: S603
 
 
 if __name__ == '__main__':
-    _main()
+    sys.exit(_main())

@@ -2,6 +2,7 @@
 # vi: set ft=python sts=4 ts=4 sw=4 et:
 """Build-time routing tests for parcellate_timeseries (CIFTI vs volumetric)."""
 
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -125,7 +126,7 @@ def test_nifti_parcellate_yml_compiles_end_to_end(tmp_path):
     from bdt.engine.workflow import init_bdt_wf
     from bdt.spec import load_spec
 
-    spec = load_spec('scripts/nifti_parcellate.yml')
+    spec = load_spec(Path(__file__).parents[2] / 'scripts' / 'nifti_parcellate.yml')
 
     bold_path = '/data/sub-01_space-MNI152NLin6Asym_desc-preproc_bold.nii.gz'
     cbf_path = '/data/sub-01_space-MNI152NLin6Asym_cbf.nii.gz'

@@ -47,7 +47,7 @@ from nipype.interfaces.base import (
     traits,
 )
 
-from bdt.utils.statistics import WEIGHTED_STATISTICS
+from bdt.utils.statistics import COVERAGE_TOLERANCE, WEIGHTED_STATISTICS
 
 LOGGER = logging.getLogger('nipype.interface')
 
@@ -133,7 +133,7 @@ class CiftiProbSegParcellate(SimpleInterface):
         with np.errstate(invalid='ignore', divide='ignore'):
             coverage = np.where(total_weight > 0, weight / total_weight, 0.0)
 
-        usable = (weight > 0) & (coverage >= self.inputs.min_coverage)
+        usable = (weight > 0) & (coverage >= self.inputs.min_coverage - COVERAGE_TOLERANCE)
         n_dropped = int((~usable).sum())
         if n_dropped:
             LOGGER.warning(

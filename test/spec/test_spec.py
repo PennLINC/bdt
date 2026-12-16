@@ -27,6 +27,8 @@ must all validate; the negative cases exercise each error class the validator is
 required to catch (spec §1.8).
 """
 
+from pathlib import Path
+
 import pytest
 
 from bdt.spec import SpecValidationError, load_spec, parse_spec, validate_spec
@@ -527,7 +529,7 @@ def test_accepted_parameters_are_listed_in_the_error():
 
 def test_declared_parameters_are_accepted():
     """Guard against the check being too strict -- the real spec must still pass."""
-    validate_spec(load_spec('scripts/nifti_parcellate.yml'))
+    validate_spec(load_spec(Path(__file__).parents[2] / 'scripts' / 'nifti_parcellate.yml'))
 
 
 def test_duplicate_name():

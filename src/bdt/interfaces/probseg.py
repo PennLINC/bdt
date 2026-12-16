@@ -43,7 +43,7 @@ from nipype.interfaces.base import (
     traits,
 )
 
-from bdt.utils.statistics import WEIGHTED_STATISTICS
+from bdt.utils.statistics import COVERAGE_TOLERANCE, WEIGHTED_STATISTICS
 
 LOGGER = logging.getLogger('nipype.interface')
 
@@ -154,7 +154,7 @@ class ProbSegParcellate(SimpleInterface):
 
         n_t = data.shape[0]
         values = {s: np.full((n_t, n_parcels), np.nan, dtype='float64') for s in statistics}
-        usable = (covered > 0) & (coverage >= self.inputs.min_coverage)
+        usable = (covered > 0) & (coverage >= self.inputs.min_coverage - COVERAGE_TOLERANCE)
         if usable.any():
             w = weights[usable]
             # (n_parcels, n_vox) @ (n_vox, n_t) -> (n_parcels, n_t), then transpose

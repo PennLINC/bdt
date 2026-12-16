@@ -22,7 +22,9 @@
 #
 """Parser."""
 
-from bdt import config
+import sys
+
+from bdt import __version__
 
 
 def _build_parser(**kwargs):
@@ -34,6 +36,10 @@ def _build_parser(**kwargs):
     from argparse import Action, ArgumentDefaultsHelpFormatter, ArgumentParser
     from functools import partial
     from pathlib import Path
+
+    from packaging.version import InvalidVersion, Version
+
+    from bdt.cli.version import check_latest, is_flagged
 
     class ToDict(Action):
         def __call__(self, parser, namespace, values, option_string=None):
@@ -47,29 +53,28 @@ def _build_parser(**kwargs):
                     name = loc.name
 
                 if name in d:
-                    raise ValueError(f'Received duplicate derivative name: {name}')
+                    parser.error(f'Received duplicate dataset name in {option_string}: {name}')
 
-                d[name] = loc
+                if not loc.is_dir():
+                    parser.error(f'Dataset "{name}" is not a directory: <{loc}>.')
+
+                d[name] = loc.absolute()
+
             setattr(namespace, self.dest, d)
 
     def _path_exists(path, parser):
         """Ensure a given path exists."""
         if path is None or not Path(path).exists():
             raise parser.error(f'Path does not exist: <{path}>.')
-        return Path(path).absolute()
 
-    def _is_file(path, parser):
-        """Ensure a given path exists and it is a file."""
-        path = _path_exists(path, parser)
-        if not path.is_file():
-            raise parser.error(f'Path should point to a file (or symlink of file): <{path}>.')
-        return path
+        return Path(path).absolute()
 
     def _min_one(value, parser):
         """Ensure an argument is not lower than 1."""
         value = int(value)
         if value < 1:
             raise parser.error("Argument can't be less than one.")
+
         return value
 
     def _to_gb(value):
@@ -79,17 +84,17 @@ def _build_parser(**kwargs):
         return int(digits) * scale[units[0]]
 
     def _drop_sub(value):
-        return value[4:] if value.startswith('sub-') else value
+        return value.removeprefix('sub-')
 
-    verstr = f'BDT v{config.environment.version}'
+    verstr = f'BDT v{__version__}'
 
     parser = ArgumentParser(
-        description=f'BDT: BIDS Derivatives Transformer v{config.environment.version}',
+        description=f'BDT: BIDS Derivatives Transformer v{__version__}',
+        epilog='See https://bids-derivative-transformer.readthedocs.io',
         formatter_class=ArgumentDefaultsHelpFormatter,
         **kwargs,
     )
     PathExists = partial(_path_exists, parser=parser)
-    IsFile = partial(_is_file, parser=parser)
     PositiveInt = partial(_min_one, parser=parser)
 
     # Arguments as specified by BIDS-Apps
@@ -100,15 +105,16 @@ def _build_parser(**kwargs):
         action='store',
         type=PathExists,
         help=(
-            'The root folder of a BIDS-valid raw dataset '
-            '(sub-XXXXX folders should be found at the top level in this folder).'
+            'The root folder of the raw BIDS dataset the derivatives were made from. '
+            'BDT does not read data from it; '
+            'it is recorded as the "raw" dataset in the output dataset_description.json.'
         ),
     )
     parser.add_argument(
         'output_dir',
         action='store',
-        type=Path,
-        help='The output path for the outcomes of preprocessing and visual reports',
+        type=lambda path: Path(path).absolute(),
+        help='The output path for the derivatives BDT writes.',
     )
     parser.add_argument(
         'analysis_level',
@@ -119,14 +125,7 @@ def _build_parser(**kwargs):
         ),
     )
 
-    g_bids = parser.add_argument_group('Options for filtering BIDS queries')
-    g_bids.add_argument(
-        '--skip_bids_validation',
-        '--skip-bids-validation',
-        action='store_true',
-        default=False,
-        help='Assume the input dataset is BIDS compliant and skip the validation',
-    )
+    g_bids = parser.add_argument_group('Options for selecting inputs')
     g_bids.add_argument(
         '--participant-label',
         '--participant_label',
@@ -135,17 +134,18 @@ def _build_parser(**kwargs):
         type=_drop_sub,
         help=(
             'A space delimited list of participant identifiers or a single '
-            'identifier (the sub- prefix can be removed)'
+            'identifier (the sub- prefix can be removed). '
+            'If not set, participants are found in the datasets the spec selects from.'
         ),
     )
     g_bids.add_argument(
         '-d',
         '--datasets',
         action=ToDict,
-        metavar='PACKAGE=PATH',
+        metavar='NAME=PATH',
         nargs='+',
         help=(
-            'Search PATH(s) for pre-computed derivatives and atlases. '
+            'The derivative and atlas datasets to read from. '
             'These must be provided as named folders '
             '(e.g., `--datasets smriprep=/path/to/smriprep atlases=/path/to/atlases`); '
             'the names are what selection nodes reference in the spec.'
@@ -157,18 +157,8 @@ def _build_parser(**kwargs):
         action='store',
         metavar='SPEC',
         help=(
-            'The BDT node-graph spec: a path to a YAML/JSON file, or the name of a '
-            'pre-packaged spec. Defines the selection and processing nodes to run.'
-        ),
-    )
-    g_bids.add_argument(
-        '--bids-database-dir',
-        metavar='PATH',
-        type=Path,
-        help=(
-            'Path to a PyBIDS database folder, for faster indexing '
-            '(especially useful for large datasets). '
-            'Will be created if not present.'
+            'The BDT node-graph spec: a path to a YAML or JSON file. '
+            'Defines the selection and processing nodes to run.'
         ),
     )
 
@@ -181,13 +171,10 @@ def _build_parser(**kwargs):
         dest='nprocs',
         action='store',
         type=PositiveInt,
-        help='Maximum number of threads across all processes',
-    )
-    g_perfm.add_argument(
-        '--omp-nthreads',
-        action='store',
-        type=PositiveInt,
-        help='Maximum number of threads per-process',
+        help=(
+            'Maximum number of processes to run at once. '
+            'With more than one, independent nodes run in parallel.'
+        ),
     )
     g_perfm.add_argument(
         '--mem',
@@ -197,55 +184,10 @@ def _build_parser(**kwargs):
         action='store',
         type=_to_gb,
         metavar='MEMORY_MB',
-        help='Upper bound memory limit for BDT processes',
-    )
-    g_perfm.add_argument(
-        '--low-mem',
-        action='store_true',
-        help='Attempt to reduce memory usage (will increase disk usage in working directory)',
-    )
-    g_perfm.add_argument(
-        '--use-plugin',
-        '--nipype-plugin-file',
-        action='store',
-        metavar='FILE',
-        type=IsFile,
-        help='Nipype plugin configuration file',
-    )
-    g_perfm.add_argument(
-        '--sloppy',
-        action='store_true',
-        default=False,
-        help='Use low-quality tools for speed - TESTING ONLY',
-    )
-
-    g_subset = parser.add_argument_group('Options for performing only a subset of the workflow')
-    g_subset.add_argument(
-        '--boilerplate-only',
-        '--boilerplate_only',
-        action='store_true',
-        default=False,
-        help='Generate boilerplate only',
-    )
-    g_subset.add_argument(
-        '--reports-only',
-        action='store_true',
-        default=False,
         help=(
-            "Only generate reports, don't run workflows. "
-            'This will only rerun report aggregation, not reportlet generation for specific '
-            'nodes.'
+            'Upper bound memory limit for BDT processes, in megabytes unless a unit is given '
+            '(e.g., 16G). Only used when running more than one process.'
         ),
-    )
-
-    g_conf = parser.add_argument_group('Workflow configuration')
-    g_conf.add_argument(
-        '--random-seed',
-        dest='_random_seed',
-        action='store',
-        type=int,
-        default=None,
-        help='Initialize the random seed for the workflow',
     )
 
     g_other = parser.add_argument_group('Other options')
@@ -256,13 +198,15 @@ def _build_parser(**kwargs):
         dest='verbose_count',
         action='count',
         default=0,
-        help='Increases log verbosity for each occurrence, debug level is -vvv',
+        help=(
+            'Increases log verbosity for each occurrence: -v shows node progress, -vv debug output'
+        ),
     )
     g_other.add_argument(
         '-w',
         '--work-dir',
         action='store',
-        type=Path,
+        type=lambda path: Path(path).absolute(),
         default=Path('work').absolute(),
         help='Path where intermediate results should be stored',
     )
@@ -270,169 +214,44 @@ def _build_parser(**kwargs):
         '--clean-workdir',
         action='store_true',
         default=False,
-        help='Clears working directory of contents. Use of this flag is not '
-        'recommended when running concurrent processes of BDT.',
-    )
-    g_other.add_argument(
-        '--resource-monitor',
-        action='store_true',
-        default=False,
-        help="Enable Nipype's resource monitoring to keep track of memory and CPU usage",
-    )
-    g_other.add_argument(
-        '--config-file',
-        action='store',
-        metavar='FILE',
-        help='Use pre-generated configuration file. Values in file will be overridden '
-        'by command-line arguments.',
-    )
-    g_other.add_argument(
-        '--write-graph',
-        action='store_true',
-        default=False,
-        help='Write workflow graph.',
+        help=(
+            'Clears working directory of contents before running. '
+            'Use of this flag is not recommended when running concurrent processes of BDT.'
+        ),
     )
     g_other.add_argument(
         '--stop-on-first-crash',
         action='store_true',
         default=False,
-        help='Force stopping on first crash, even if a work directory was specified.',
+        help='Stop as soon as one node fails, instead of running the nodes that can still run.',
     )
-    g_other.add_argument(
-        '--notrack',
-        action='store_true',
-        default=False,
-        help='Opt out of sending tracking information of this run to '
-        'the NiPreps developers. This information helps to '
-        'improve NiPreps and provides an indicator of real '
-        'world usage crucial for obtaining funding.',
-    )
-    g_other.add_argument(
-        '--debug',
-        action='store',
-        nargs='+',
-        choices=config.DEBUG_MODES + ('all',),
-        help="Debug mode(s) to enable. 'all' is alias for all available modes.",
-    )
+
+    try:
+        currentv = Version(__version__)
+    except InvalidVersion:
+        # A source tree without version metadata ("0+unknown"); nothing to compare
+        return parser
+
+    latest = check_latest()
+    if latest is not None and currentv < latest:
+        print(
+            f"""\
+You are using BDT v{currentv}, and a newer version of BDT is available: v{latest}.
+Please check out our documentation about how and when to upgrade:
+https://bids-derivative-transformer.readthedocs.io""",
+            file=sys.stderr,
+        )
+
+    _blist = is_flagged()
+    if _blist[0]:
+        _reason = _blist[1] or 'unknown'
+        print(
+            f"""\
+WARNING: Version {__version__} of BDT (current) has been FLAGGED
+(reason: {_reason}).
+That means some severe flaw was found in it and we strongly
+discourage its usage.""",
+            file=sys.stderr,
+        )
 
     return parser
-
-
-def parse_args(args=None, namespace=None):
-    """Parse args and run further checks on the command line."""
-
-    import logging
-
-    parser = _build_parser()
-    opts = parser.parse_args(args, namespace)
-
-    if opts.config_file:
-        skip = {} if opts.reports_only else {'execution': ('run_uuid',)}
-        config.load(opts.config_file, skip=skip, init=False)
-        config.loggers.cli.info(f'Loaded previous configuration file {opts.config_file}')
-
-    config.execution.log_level = int(max(25 - 5 * opts.verbose_count, logging.DEBUG))
-    config.from_dict(vars(opts), init=['nipype'])
-
-    if not config.execution.notrack:
-        import importlib.util
-
-        if importlib.util.find_spec('sentry_sdk') is None:
-            config.execution.notrack = True
-            config.loggers.cli.warning('Telemetry disabled because sentry_sdk is not installed.')
-        else:
-            config.loggers.cli.info(
-                'Telemetry system to collect crashes and errors is enabled '
-                '- thanks for your feedback!. Use option ``--notrack`` to opt out.'
-            )
-
-    # Retrieve logging level
-    build_log = config.loggers.cli
-
-    # Load base plugin_settings from file if --use-plugin
-    if opts.use_plugin is not None:
-        import yaml
-
-        with open(opts.use_plugin) as f:
-            plugin_settings = yaml.safe_load(f)
-        _plugin = plugin_settings.get('plugin')
-        if _plugin:
-            config.nipype.plugin = _plugin
-            config.nipype.plugin_args = plugin_settings.get('plugin_args', {})
-            config.nipype.nprocs = opts.nprocs or config.nipype.plugin_args.get(
-                'n_procs', config.nipype.nprocs
-            )
-
-    # Resource management options
-    # Note that we're making strong assumptions about valid plugin args
-    # This may need to be revisited if people try to use batch plugins
-    if 1 < config.nipype.nprocs < config.nipype.omp_nthreads:
-        build_log.warning(
-            f'Per-process threads (--omp-nthreads={config.nipype.omp_nthreads}) exceed '
-            f'total threads (--nthreads/--n_cpus={config.nipype.nprocs})'
-        )
-
-    bids_dir = config.execution.bids_dir
-    output_dir = config.execution.output_dir
-    datasets = config.execution.datasets
-    work_dir = config.execution.work_dir
-    version = config.environment.version
-
-    # Wipe out existing work_dir
-    if opts.clean_workdir and work_dir.exists():
-        from niworkflows.utils.misc import clean_directory
-
-        build_log.info(f'Clearing previous BDT working directory: {work_dir}')
-        if not clean_directory(work_dir):
-            build_log.warning(f'Could not clear all contents of working directory: {work_dir}')
-
-    # Update the config with an empty dict to trigger initialization of all config
-    # sections (we used `init=False` above).
-    # This must be done after cleaning the work directory, or we could delete an
-    # open SQLite database
-    config.from_dict({})
-
-    # Ensure input and output folders are not the same
-    if output_dir == bids_dir:
-        recommended_path = bids_dir / 'derivatives' / f'bdt-{version.split("+")[0]}'
-        parser.error(
-            'The selected output folder is the same as the input BIDS folder. '
-            f'Please modify the output path (suggestion: {recommended_path}.'
-        )
-
-    if bids_dir in work_dir.parents:
-        parser.error(
-            'The selected working directory is a subdirectory of the input BIDS folder. '
-            'Please modify the output path.'
-        )
-
-    # Validate raw inputs if running in raw+datasets mode
-    if datasets and not opts.skip_bids_validation:
-        from bdt.utils.bids import validate_input_dir
-
-        build_log.info(
-            'Making sure the input data is BIDS compliant (warnings can be ignored in most cases).'
-        )
-        validate_input_dir(config.environment.exec_env, opts.bids_dir, opts.participant_label)
-
-    # Setup directories
-    config.execution.log_dir = config.execution.output_dir / 'logs'
-    # Check and create output and working directories
-    config.execution.log_dir.mkdir(exist_ok=True, parents=True)
-    work_dir.mkdir(exist_ok=True, parents=True)
-
-    # Force initialization of the BIDSLayout
-    config.execution.init()
-    all_subjects = config.execution.layout.get_subjects()
-    if config.execution.participant_label is None:
-        config.execution.participant_label = all_subjects
-
-    participant_label = set(config.execution.participant_label)
-    missing_subjects = participant_label - set(all_subjects)
-    if missing_subjects:
-        parser.error(
-            'One or more participant labels were not found in the BIDS directory: '
-            f'{", ".join(missing_subjects)}.'
-        )
-
-    config.execution.participant_label = sorted(participant_label)

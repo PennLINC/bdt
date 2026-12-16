@@ -52,12 +52,12 @@ def dataset_generated_by() -> dict:
     record: dict = {
         'Name': 'BDT',
         'Version': __version__,
-        'CodeURL': f'https://github.com/nipreps/bdt/archive/{__version__}.tar.gz',
+        'CodeURL': f'https://github.com/PennLINC/bdt/archive/{__version__}.tar.gz',
     }
     docker_tag = os.environ.get('BDT_DOCKER_TAG')
     singularity_url = os.environ.get('BDT_SINGULARITY_URL')
     if docker_tag:
-        record['Container'] = {'Type': 'docker', 'Tag': f'nipreps/bdt:{docker_tag}'}
+        record['Container'] = {'Type': 'docker', 'Tag': f'pennlinc/bdt:{docker_tag}'}
     elif singularity_url:
         record['Container'] = {'Type': 'singularity', 'URI': singularity_url}
     return record
