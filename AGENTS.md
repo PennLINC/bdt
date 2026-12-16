@@ -70,9 +70,9 @@ CLI (cli/parser.py, cli/run.py)
 5. Add tests under `test/engine/` (routing and interface behavior) and `test/spec/` (validation).
 6. If it calls a new external tool, add the tool to the image and to `scripts/container_smoke_test.sh`.
 
-### Unused Template Code
+### No Config Singleton or Reports
 
-BDT started from the NiPreps application template. These modules are left from it and are **not** used by the engine: `config.py`, `reports/`, `interfaces/reportlets.py`, `interfaces/bids.py`, `utils/bids.py`, and `data/io_spec.json`, `data/reports-spec.yml`, `data/atlas_bids_config.json`, `data/bdt_entities.json`, `data/boilerplate.bib`. Do not build new features on them without first deciding whether BDT should adopt the config singleton and reports; otherwise they are candidates for removal.
+BDT started from the NiPreps application template, but the template's `config.py`, `reports/`, report interfaces, and BIDS collection helpers were never used by the engine and have been removed. Run-time settings travel as arguments from `cli/run.py` to `engine.pipeline.run_spec`. If BDT needs an HTML report or a serialized configuration, design it for the spec-driven engine rather than restoring the template modules.
 
 ### Coverage Thresholds
 

@@ -22,13 +22,11 @@
 #
 """Nipype interfaces for the BDT workflow."""
 
-from . import bids, cifti_stats, parcellate_stats, probseg, reportlets, transforms
+from . import cifti_stats, parcellate_stats, probseg, transforms
 
 __all__ = [
-    'bids',
     'cifti_stats',
     'parcellate_stats',
     'probseg',
-    'reportlets',
     'transforms',
 ]

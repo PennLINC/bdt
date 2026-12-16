@@ -22,6 +22,6 @@
 #
 """Utility functions for BDT."""
 
-from . import bids, utils
+from . import utils
 
-__all__ = ['bids', 'utils']
+__all__ = ['utils']

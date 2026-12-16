@@ -73,7 +73,6 @@ COPY --link --from=build /shell-hook.sh /shell-hook.sh
 RUN cat /shell-hook.sh >> $HOME/.bashrc
 ENV PATH="/app/.pixi/envs/bdt/bin:$PATH"
 
-ENV IS_DOCKER_8395080871=1
 # Verify the runtime image can import bdt without source tree mounts,
 # and that every external tool the engine calls is on PATH.
 RUN /app/.pixi/envs/bdt/bin/python -c "import bdt"
