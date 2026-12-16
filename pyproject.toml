@@ -31,13 +31,11 @@ dependencies = [
     "numpy >= 2.1",
     "packaging >= 24",
     "pandas >= 2.2.3",
-    "psutil >= 5.9.6",
     "pybids >= 0.21.0",
     "pyyaml",
     "requests >= 2.27",
     "scipy >= 1.15.2",
     "templateflow >= 25.0",
-    "toml >= 0.10",
 ]
 dynamic = ["version"]
 
@@ -64,7 +62,6 @@ tests = [
     "coverage",
     "pytest",
     "pytest-cov",
-    "pytest-env",
     "pytest-xdist",
 ]
 maint = [
@@ -192,9 +189,6 @@ markers = [
     "integration: mark test as an integration test",
 ]
 testpaths = ["test"]
-
-[tool.pytest_env]
-RUNNING_PYTEST = "1"
 
 [tool.coverage.run]
 branch = false

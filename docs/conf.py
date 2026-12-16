@@ -73,15 +73,12 @@ napoleon_custom_sections = [
 # -----------------------------------------------------------------------------
 apidoc_module_dir = '../src/bdt'
 apidoc_output_dir = 'api'
-# ``config.py`` is documented by hand in api.rst: its module docstring already holds
-# ``autoclass`` directives, so apidoc's ``:members:`` would describe every class twice.
 apidoc_excluded_paths = [
     'conftest.py',
     '*/tests/*',
     'tests/*',
     'data/*',
     '_version.py',
-    'config.py',
 ]
 apidoc_separate_modules = True
 apidoc_extra_args = ['--module-first', '-d 1', '-T']
