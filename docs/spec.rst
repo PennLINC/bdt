@@ -137,7 +137,11 @@ A filter value can be:
 - a single value, which must match exactly (``suffix: bold``);
 - a list, any member of which may match (``suffix: [white, pial, midthickness]``);
 - ``Query.NONE``, which requires the entity to be absent;
-- ``Query.ANY``, which requires the entity to be present with any value.
+- ``Query.ANY``, which requires the entity to be present with any value
+  (``Query.ALL`` is accepted as another spelling of ``Query.ANY``).
+
+``Query`` values may also appear inside a list:
+``bundle: [Query.NONE, AF]`` matches files with no ``bundle-`` entity and files with ``bundle-AF``.
 
 ``Query.NONE`` is how to pick the file *without* a ``desc-`` entity
 when sibling files with a ``desc-`` exist:
