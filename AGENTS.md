@@ -86,9 +86,9 @@ Every parcellation interface keeps a parcel when `coverage >= min_coverage - COV
 | ANTs | `antspyx` from PyPI | volumetric transforms |
 | `giftirs` | built from source in `Dockerfile.base` | GIFTI operations |
 | `trxrs` | built from source in `Dockerfile.base` | tractogram operations |
-| MRtrix3 `tckmap` | **not in the image** | `tractogram_to_pseg` |
+| MRtrix3 `tckmap` | copied from `pennlinc/qsiprep-mrtrix3` in `Dockerfile.base` | `tractogram_to_pseg` |
 
-`tractogram_to_pseg` cannot run in the container until MRtrix3 is added to it.
+Only `tckmap` and `libmrtrix.so` are copied from the MRtrix3 build image. An action that needs another MRtrix3 command must add that command to `Dockerfile.base`.
 
 ## Testing
 
@@ -99,7 +99,7 @@ Every parcellation interface keeps a parcel when `coverage >= min_coverage - COV
 
 ## Docker
 
-- `Dockerfile.base` holds only what pixi cannot provide: the Rust binaries `giftirs` and `trxrs`, and system libraries. The base image is named `pennlinc/bdt-base:<YYYYMMDD>` and is pinned by `ARG BASE_IMAGE` on the first line of `Dockerfile`.
+- `Dockerfile.base` holds only what pixi cannot provide: the Rust binaries `giftirs` and `trxrs`, MRtrix3's `tckmap`, and system libraries. The base image is named `pennlinc/bdt-base:<YYYYMMDD>` and is pinned by `ARG BASE_IMAGE` on the first line of `Dockerfile`.
 - The base image is rebuilt only when its tag is absent from Docker Hub. CircleCI fails a pull request that changes `Dockerfile.base` without changing `BASE_IMAGE`.
 - `Dockerfile` builds the pixi environments from `pixi.lock`, fetches TemplateFlow templates with `scripts/fetch_templates.py`, and has `test` and `bdt` targets. The `test` target carries `org.opencontainers.image.revision`, which CI uses to refuse running tests against a stale image.
 - `scripts/container_smoke_test.sh` checks every external tool; the production image runs it during the build.

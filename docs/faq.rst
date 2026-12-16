@@ -108,8 +108,8 @@ named like the image (optionally without ``den-`` or ``res-``).
 **********************************************************************
 
 ``tractogram_to_pseg`` calls MRtrix3_'s ``tckmap``.
-MRtrix3 is not in the container image, so this action fails there.
-Run *BDT* from a Python environment that has MRtrix3 on the ``PATH``
+The container image includes it.
+If you installed *BDT* with ``pip``, install MRtrix3 and put ``tckmap`` on the ``PATH``
 (see :doc:`installation`).
 
 

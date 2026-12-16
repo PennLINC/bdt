@@ -23,6 +23,7 @@ echo "== BDT container tool smoke test =="
 check "wb_command"        wb_command -version
 check "giftirs"           giftirs --help
 check "trxrs"             trxrs --help
+check "tckmap (MRtrix3)"  tckmap -version
 # ANTs is ANTsPy (antspyx) — a Python dep in the app image, not a base-image binary.
 if command -v python >/dev/null 2>&1; then
     check "antspyx (import ants)" python -c "import ants"

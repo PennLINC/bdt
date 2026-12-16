@@ -25,12 +25,14 @@ These are settings outside the repository. CI does nothing useful until they are
 ## Updating runtime dependencies in Dockerfile.base
 
 `Dockerfile.base` holds the runtime dependencies that are neither Python packages nor conda
-packages: the Rust binaries `giftirs` and `trxrs`, and a few system libraries.
+packages: the Rust binaries `giftirs` and `trxrs`, MRtrix3's `tckmap`, and a few system libraries.
 Connectome Workbench, Python, and the Python packages (including ANTsPy) come from the pixi
 environment instead (see the next section).
 
 1. **Edit `Dockerfile.base`** to change the relevant version or tag:
    - **giftirs / trxrs**: update the `--tag` in the matching `cargo install` line.
+   - **MRtrix3**: update `TAG_MRTRIX3`, a tag of `pennlinc/qsiprep-mrtrix3`. Only `tckmap`
+     and `libmrtrix.so` are copied from that image; add a `COPY` line for any other command.
    - **Ubuntu base**: update the tag (for example, `ARG BASE_IMAGE=ubuntu:jammy-20250730`).
      The Rust build stage and the final stage must use the same base.
    - **System packages**: add or remove `apt-get install` entries.

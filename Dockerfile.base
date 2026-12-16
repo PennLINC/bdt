@@ -1,7 +1,8 @@
 # BDT Docker base image
 #
 # Runtime environment with non-Python/non-conda dependencies:
-# the Rust binaries giftirs (surface point-warp) and trxrs (streamlines).
+# the Rust binaries giftirs (surface point-warp) and trxrs (streamlines),
+# and MRtrix3's tckmap (track-density images).
 #
 # Connectome Workbench and the Python stack (including ANTsPy) come from the
 # pixi environment in the main Dockerfile.
@@ -12,6 +13,8 @@
 # Ubuntu 22.04 LTS - Jammy (glibc 2.35). The Rust builder must use the same
 # base as the final stage, so that the binaries load against its glibc.
 ARG BASE_IMAGE=ubuntu:jammy-20250730
+# MRtrix3 build shared with QSIPrep and QSIRecon (also Ubuntu 22.04)
+ARG TAG_MRTRIX3=26.1.0
 
 #
 # Build stages
@@ -49,6 +52,8 @@ ENV PATH="/root/.cargo/bin:${PATH}"
 RUN cargo install --locked --git https://github.com/PennLINC/gifti-rs.git --tag v0.1.0 --bin giftirs --root /opt/rust
 RUN cargo install --locked --git https://github.com/tee-ar-ex/trx-rs.git --tag v0.1.0 --bin trxrs --root /opt/rust
 
+FROM pennlinc/qsiprep-mrtrix3:${TAG_MRTRIX3} AS build_mrtrix3
+
 #
 # Main stage
 #
@@ -59,7 +64,8 @@ ENV DEBIAN_FRONTEND="noninteractive" \
     LC_ALL="C.UTF-8" \
     PYTHONNOUSERSITE=1
 
-# Baseline system packages (libs for the conda-installed Workbench and for ANTsPy)
+# Baseline system packages (libs for the conda-installed Workbench, for ANTsPy,
+# and for tckmap: libpng and libtiff)
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
                     bc \
@@ -70,15 +76,23 @@ RUN apt-get update && \
                     libglib2.0-0 \
                     libgomp1 \
                     libopenblas0-openmp \
+                    libpng16-16 \
+                    libtiff5 \
                     netbase && \
     apt-get clean && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
 
 COPY --link --from=rustbuild /opt/rust/bin /opt/rust/bin
 
-ENV PATH="/opt/rust/bin:$PATH"
+# BDT calls only tckmap, so copy that command and the MRtrix3 core library it
+# loads from ../lib (6 MB) instead of the whole installation (164 MB).
+COPY --link --from=build_mrtrix3 /opt/mrtrix3-latest/bin/tckmap /opt/mrtrix3/bin/tckmap
+COPY --link --from=build_mrtrix3 /opt/mrtrix3-latest/lib/libmrtrix.so /opt/mrtrix3/lib/libmrtrix.so
 
-# Fail the build if either binary cannot load in the runtime image
-RUN giftirs --help > /dev/null && trxrs --help > /dev/null
+ENV PATH="/opt/rust/bin:/opt/mrtrix3/bin:$PATH" \
+    MRTRIX_NTHREADS=1
+
+# Fail the build if any binary cannot load in the runtime image
+RUN giftirs --help > /dev/null && trxrs --help > /dev/null && tckmap -version > /dev/null
 
 RUN ldconfig
 WORKDIR /tmp
