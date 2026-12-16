@@ -10,6 +10,18 @@
    :target: https://bids-derivative-transformer.readthedocs.io/en/latest/?badge=latest
    :alt: Documentation
 
+.. image:: https://img.shields.io/badge/docker-pennlinc/bdt-brightgreen.svg?logo=docker&style=flat
+   :target: https://hub.docker.com/r/pennlinc/bdt/tags/
+   :alt: Docker
+
+.. image:: https://circleci.com/gh/PennLINC/bdt.svg?style=svg
+   :target: https://circleci.com/gh/PennLINC/bdt
+   :alt: Test Status
+
+.. image:: https://codecov.io/gh/PennLINC/bdt/branch/main/graph/badge.svg
+   :target: https://codecov.io/gh/PennLINC/bdt
+   :alt: Codecov
+
 .. image:: https://img.shields.io/badge/License-Apache--2.0-blue.svg
    :target: https://opensource.org/licenses/Apache-2.0
    :alt: License
