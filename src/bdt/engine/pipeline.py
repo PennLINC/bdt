@@ -148,7 +148,7 @@ def _combinations(resolved: dict[str, list[Match]], grouped: dict[str, bool] | N
 
 def _check_collisions(spec: Spec, plan: dict, base_directory: str) -> None:
     """Raise if two planned products resolve to the same derivative path."""
-    from bdt.outputs.sink import DerivativeSink
+    from bdt.outputs.sink import DerivativeSink, OutputCollisionError
 
     sink = DerivativeSink(base_directory)
     for node_name, products in plan.items():
@@ -162,7 +162,7 @@ def _check_collisions(spec: Spec, plan: dict, base_directory: str) -> None:
                 product.scope,
             )
             if rel in sink._written:
-                raise ValueError(
+                raise OutputCollisionError(
                     f'Output collision: node {node_name!r} product resolves to {rel!r}, '
                     f'already produced by node {sink._written[rel]!r}. Add a disambiguating desc:.'
                 )

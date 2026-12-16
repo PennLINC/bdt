@@ -45,7 +45,11 @@ from nipype.interfaces.base import (
 )
 
 from bdt.utils.images import as_float_img
-from bdt.utils.statistics import SUPPORTED_STATISTICS, WEIGHTED_STATISTICS
+from bdt.utils.statistics import (
+    COVERAGE_TOLERANCE,
+    SUPPORTED_STATISTICS,
+    WEIGHTED_STATISTICS,
+)
 
 LOGGER = logging.getLogger('nipype.interface')
 
@@ -109,7 +113,7 @@ class ParcellateScalarStatistics(SimpleInterface):
         # than low -- otherwise ``min_coverage: 0`` would report a fabricated 0.0 mean
         # for it.  Matches ProbSegParcellate and the CIFTI path, where a zero-coverage
         # parcel is likewise excluded.
-        usable = (coverage > 0) & (coverage >= self.inputs.min_coverage)
+        usable = (coverage > 0) & (coverage >= self.inputs.min_coverage - COVERAGE_TOLERANCE)
         n_dropped = int((~usable).sum())
         if n_dropped:
             LOGGER.warning(

@@ -51,6 +51,7 @@ from bdt.interfaces.workbench import (
     CiftiParcellateWorkbench,
 )
 from bdt.utils.statistics import (
+    COVERAGE_TOLERANCE,
     WEIGHTED_STATISTICS,
     WORKBENCH_METHOD,
     WORKBENCH_UNWEIGHTED,
@@ -515,10 +516,9 @@ def _init_parcellate_cifti_wf(
          |parcel|`` — never consulting the data.  That definition assumes the brain
          mask already excludes NaN and zero-variance voxels.
 
-       The threshold direction also differs: this path drops a parcel at exactly
-       ``min_coverage`` (``CiftiMath('data > …')``), while the volumetric paths keep
-       it (``>=``).  Aligning the two would change existing CIFTI outputs, so it has
-       not been done; treat coverage values as comparable only within a modality.
+       The threshold itself is the same in both: a parcel is kept when its coverage
+       is nonzero and at least ``min_coverage`` (within ``COVERAGE_TOLERANCE``).
+       Treat coverage values as comparable only within a modality.
 
     ``statistics`` builds one Workbench parcellation (``parcellate_data_<stat>``)
     and mask (``mask_<stat>``) per requested statistic — the shared coverage
@@ -576,7 +576,10 @@ def _init_parcellate_cifti_wf(
 
     # 4. threshold the coverage -> a 0/1 parcel mask
     threshold = pe.Node(
-        CiftiMath(expression=f'data > {min_coverage}', out_file='coverage_mask.pscalar.nii'),
+        CiftiMath(
+            expression=f'(data > 0) * (data >= {min_coverage - COVERAGE_TOLERANCE})',
+            out_file='coverage_mask.pscalar.nii',
+        ),
         name='threshold',
     )
 

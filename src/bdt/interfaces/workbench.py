@@ -1407,7 +1407,7 @@ class CiftiSmooth(WBCommand):
     mapping along columns, exactly matching the mapping of the chosen
     direction in the input file.  Data outside the ROI is ignored.
 
-    >>> from xcp_d.interfaces.workbench import CiftiSmooth
+    >>> from bdt.interfaces.workbench import CiftiSmooth
     >>> smooth = CiftiSmooth()
     >>> smooth.inputs.in_file = 'sub-01_task-rest.dtseries.nii'
     >>> smooth.inputs.sigma_surf = 4
