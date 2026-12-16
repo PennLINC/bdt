@@ -19,7 +19,7 @@ body:
     attributes:
       label: What command did you use?
       description: |
-        If you're using `fmriprep-docker`, please include the `RUNNING: ...` line that is printed first.
+        Please include the full `bdt` (or `docker run` / `apptainer run`) command, and attach the spec file you passed to `--spec`.
         This helps us replicate the problem. This will be automatically formatted into code, so no need for backticks.
       render: shell
     validations:
@@ -59,11 +59,9 @@ body:
       label: Are you reusing any previously computed results?
       description: |
         You can select multiple options.
-        We recommend using a fresh working directory when upgrading to a new BDT minor series.
+        We recommend using a fresh working directory when upgrading to a new BDT version.
       multiple: true
       options:
-        - FreeSurfer
-        - Anatomical derivatives
         - Work directory
         - "No"
     validations:
@@ -73,7 +71,7 @@ body:
     attributes:
       label: Please copy and paste any relevant log output.
       description: |
-        Can you find some traces of the error reported in the visual report (at the bottom) or in *crashfiles*?
+        Please include the error printed to the terminal and any *crashfiles* written to the `logs` folder of the output directory.
         This will be automatically formatted into code, so no need for backticks.
       render: shell
   - type: textarea
@@ -81,6 +79,4 @@ body:
     attributes:
       label: Additional information / screenshots
       description: |
-        If you would like to include any further information, such as any visual reports, please include them below.
-        Alternatively, you can privately share with us at <nipreps@gmail.com>.
-        Reports do not contain data usable with personal identification or other research purposes.
+        If you would like to include any further information, such as the names of the input files, please include it below.
