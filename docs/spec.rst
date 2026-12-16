@@ -420,10 +420,8 @@ Output: a ``space-fsLR_den-91k`` ``.dscalar.nii`` that keeps the suffix of the s
 
 Turn a subject's bundle tractograms into an atlas: a 4D segmentation with one volume per bundle.
 
-.. warning::
-
-   This action calls MRtrix3_'s ``tckmap``, which is not in the *BDT* container image.
-   It runs only where ``tckmap`` is on the ``PATH``.
+This action calls MRtrix3_'s ``tckmap``, which the *BDT* container image includes.
+Outside the container, ``tckmap`` must be on the ``PATH``.
 
 .. list-table::
    :header-rows: 1

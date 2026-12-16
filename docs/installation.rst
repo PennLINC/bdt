@@ -67,18 +67,13 @@ What the image contains
   and surface mapping and resampling.
 - ``giftirs``, used to apply transforms to surface vertices.
 - ``trxrs``, a streamline tool that no implemented action calls yet.
+- ``tckmap`` from MRtrix3_ 3.0.4, used by ``tractogram_to_pseg``.
+  The rest of MRtrix3 is not in the image.
 - The TemplateFlow_ files *BDT* needs for the implemented actions:
   the fsLR 32k spheres and medial-wall labels,
   and the transforms between ``MNI152NLin2009cAsym`` and ``MNI152NLin6Asym``.
   Any other TemplateFlow file is downloaded on demand,
   which requires network access and a writable TemplateFlow cache.
-
-.. warning::
-
-   MRtrix3_ is **not** in the image.
-   The ``tractogram_to_pseg`` action calls MRtrix3's ``tckmap``,
-   so it does not run in the container yet.
-   To use that action, install *BDT* in an environment where ``tckmap`` is on the ``PATH``.
 
 The image does not contain the ANTs command-line tools, FSL, FreeSurfer, or AFNI.
 *BDT* does not call them.

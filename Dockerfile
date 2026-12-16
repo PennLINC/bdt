@@ -1,4 +1,4 @@
-ARG BASE_IMAGE=pennlinc/bdt-base:20261216
+ARG BASE_IMAGE=pennlinc/bdt-base:20261216.1
 
 FROM ghcr.io/prefix-dev/pixi:0.58.0 AS build
 RUN apt-get update && \
